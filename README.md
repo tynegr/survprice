@@ -21,11 +21,13 @@ import pandas as pd
 
 from survprice import PriceSurvival
 
-data = pd.DataFrame({
-    "price": [100, 110, 120, 130],
-    "sales": [240, 100, 240, 60],
-    "days": [3, 4, 6, 3],
-})
+data = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130],
+        "sales": [240, 100, 240, 60],
+        "days": [3, 4, 6, 3],
+    }
+)
 
 result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="days")
 
@@ -71,11 +73,13 @@ import pandas as pd
 
 from survprice import PriceSurvival
 
-data = pd.DataFrame({
-    "price": [100, 110, 120, 130],
-    "sales": [240, 100, 240, 60],
-    "days": [3, 4, 6, 3],
-})
+data = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130],
+        "sales": [240, 100, 240, 60],
+        "days": [3, 4, 6, 3],
+    }
+)
 
 result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="days")
 figure = result.plot()
@@ -120,11 +124,13 @@ import pandas as pd
 from survprice import compare_distributions
 from survprice.distributions import Exponential, Pareto
 
-data = pd.DataFrame({
-    "price": [100, 110, 120, 130],
-    "sales": [240, 100, 240, 60],
-    "days": [3, 4, 6, 3],
-})
+data = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130],
+        "sales": [240, 100, 240, 60],
+        "days": [3, 4, 6, 3],
+    }
+)
 
 comparison = compare_distributions(
     data,
