@@ -4,3 +4,4 @@ theme:
 nav:
   - Overview: index.md
   - Guide for AI agents: agents.md
+  - Exponential model: exponential.md

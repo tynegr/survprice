@@ -30,4 +30,4 @@ jobs:
       - if: matrix.python == '3.13'
         run: uv run --locked --group docs mkdocs build --strict
       - run: uv build
-      - run: uv run --isolated --no-project --with dist/*.whl python -I -c "import survprice"
+      - run: uv run --isolated --no-project --with dist/*.whl python -I -m doctest README.md docs/agents.md
