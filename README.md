@@ -9,7 +9,7 @@ from sales history is planned for a later release.
 
 ## Compare two prices
 
-From a checkout, run `uv run python` and try this example. The rate is
+Run this example in Python (`uv run python` from a checkout). The rate is
 illustrative and measured per unit of price.
 
 ```pycon
@@ -28,10 +28,20 @@ compares the two prices directly.
 
 ## For AI agents
 
-Use the [agent guide](docs/agents.md) for a tested JSON example, unit checks,
+The installed package includes a guide with a tested JSON example, unit checks,
 and what to do when inputs are missing. Scalar calls return plain Python
 floats. Arrays follow NumPy broadcasting. Computation runs locally without
 network access, prompts, or a plotting backend.
 
-See the [model assumptions](docs/exponential.md) and
-[contributor guide](CONTRIBUTING.md). MIT licensed.
+Read it offline from any Python session.
+
+```pycon
+>>> from importlib.resources import files
+>>> guide = files("survprice").joinpath("agents.md").read_text(encoding="utf-8")
+>>> guide.splitlines()[0]
+'# Using SurvPrice from an AI agent'
+
+```
+
+The source archive includes `docs/exponential.md` and
+`CONTRIBUTING.md`. MIT licensed.

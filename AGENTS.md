@@ -1,7 +1,7 @@
 # Working on SurvPrice
 
 Use [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and pull requests.
-For an agent using the package, start with [the usage guide](docs/agents.md).
+For an agent using the package, start with [the usage guide](src/survprice/agents.md).
 
 - Keep mathematical code independent of tables and plotting. Write down the
   domain, parameter constraints, and derivation before implementing a model.

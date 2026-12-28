@@ -42,3 +42,6 @@ source = ["survprice"]
 [tool.coverage.report]
 show_missing = true
 fail_under = 95
+
+[tool.uv.build-backend]
+source-include = ["docs/exponential.md", "CONTRIBUTING.md", "CHANGELOG.md"]
