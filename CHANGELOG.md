@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Plot fitted survival, point elasticity, hazard and exposure with the optional
+  Matplotlib extra. Compare distributions side by side or draw individual panels
+  on existing axes.
 - Compare distributions on the same sales history with `compare_distributions`.
   Inspect each fit, compare point elasticities at one or more prices, and
   see which families could not be estimated and why.

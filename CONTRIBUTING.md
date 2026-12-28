@@ -12,11 +12,14 @@ uv run pre-commit install
 ```sh
 uv run pre-commit run --all-files
 uv run ty check
-uv run pytest --cov
+MPLBACKEND=Agg uv run pytest --cov
 uv run --group docs mkdocs build --strict
 uv build
 uv run --isolated --no-project --with "dist/survprice-$(uv version --short)-py3-none-any.whl" \
     python -I -m doctest README.md src/survprice/agents.md docs/distributions.md docs/estimation.md
+MPLBACKEND=Agg uv run --isolated --no-project \
+    --with "dist/survprice-$(uv version --short)-py3-none-any.whl[plot]" \
+    python -I -m doctest docs/plotting.md
 ```
 
 ## Changes

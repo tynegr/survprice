@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   checks:
+    env:
+      MPLBACKEND: Agg
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -33,3 +35,8 @@ jobs:
       - run: >-
           uv run --isolated --no-project --with dist/*.whl python -I -m doctest
           README.md src/survprice/agents.md docs/distributions.md docs/estimation.md
+      - name: Run plotting examples against the wheel
+        run: >-
+          uv run --isolated --no-project
+          --with "dist/survprice-$(uv version --short)-py3-none-any.whl[plot]"
+          python -I -m doctest docs/plotting.md

@@ -1,18 +1,27 @@
 """Compare survival models on one exposure-weighted sales history."""
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 from numpy.typing import ArrayLike
 
+from . import _plotting
 from ._empirical import Binning
 from ._fitting import Family, free_parameters
 from .distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
 from .distributions._base import Result, finite
 from .model import PriceSurvival
 from .result import PriceSurvivalResult
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
+
 
 _DEFAULTS = (Uniform(), Exponential(), Pareto(), Logistic(), Weibull(), LogLogistic())
 
@@ -60,6 +69,18 @@ class DistributionComparison:
                 row["elasticity"] = fit.elasticity(price) if fit else None
             rows.append(row)
         return pd.DataFrame(rows).set_index("distribution")
+
+    def plot(self) -> Figure:
+        """Return a Matplotlib figure comparing fitted survival and point elasticity."""
+        return _plotting.comparison_overview(self)
+
+    def plot_survival(self, *, ax: Axes | None = None) -> Axes:
+        """Compare fitted relative survival on new or supplied axes."""
+        return _plotting.comparison_panel(self, "survival", ax)
+
+    def plot_elasticity(self, *, ax: Axes | None = None) -> Axes:
+        """Compare point elasticity on new or supplied axes."""
+        return _plotting.comparison_panel(self, "elasticity", ax)
 
 
 def compare_distributions(

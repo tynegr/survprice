@@ -13,6 +13,11 @@ dependencies = [
     "scipy>=1.12",
 ]
 
+[project.optional-dependencies]
+plot = [
+    "matplotlib>=3.8",
+]
+
 [build-system]
 requires = ["uv_build>=0.12.3,<0.13"]
 build-backend = "uv_build"
@@ -20,6 +25,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "hypothesis>=6",
+    "matplotlib>=3.8",
     "pre-commit>=4",
     "pytest>=8",
     "pytest-cov>=6",
@@ -47,4 +53,12 @@ show_missing = true
 fail_under = 95
 
 [tool.uv.build-backend]
-source-include = ["docs/exponential.md", "docs/distributions.md", "docs/estimation.md", "CONTRIBUTING.md", "CHANGELOG.md"]
+source-include = [
+    "docs/exponential.md",
+    "docs/distributions.md",
+    "docs/estimation.md",
+    "docs/plotting.md",
+    "docs/images/*.png",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+]

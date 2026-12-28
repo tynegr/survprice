@@ -71,6 +71,18 @@ diagnostics. `comparison.elasticity(price)` returns a mapping for successful
 families only. Report how estimates vary across plausible models. Avoid
 selecting a winner from in-sample R² alone.
 
+## Export a figure when requested
+
+The optional `plot` extra provides Matplotlib. Use `fit.plot()` for a single
+model or `comparison.plot()` for fitted survival and elasticity across models.
+Both return a figure. In a headless process set `MPLBACKEND=Agg` before
+starting Python. Save with `figure.savefig(path, bbox_inches="tight")` and
+close the figure with `matplotlib.pyplot.close(figure)`. No display is needed.
+If Matplotlib is unavailable, the numerical results still work.
+
+Use the numerical methods for reported values. Explain excluded bins and
+report any failed distributions alongside the chart.
+
 ## Check the inputs for a known model
 
 Ask for the model, its parameters and the price unit if any are missing.
