@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Fit all six distributions to historical sales through `PriceSurvival.fit`.
+  Omit parameters to estimate them and supply values to hold them fixed.
+- Add price binning, exposure normalization, weighted isotonic regression
+  and log-scale fitting with a free intercept. Estimation uses pandas and SciPy.
+- Expose per-bin curves, diagnostics, relative survival, point and midpoint
+  arc elasticity, and extrapolation warnings. Include an offline JSON example.
+
 - Add Uniform, Pareto, Logistic, Weibull, and LogLogistic models with the same
   scalar and array methods as Exponential.
 - Document parameter units, price boundaries, and differences between curves

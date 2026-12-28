@@ -5,6 +5,6 @@ A survival curve describes the share of potential buyers whose willingness to
 pay reaches a given price. If the potential audience stays constant, the ratio
 of two survival values gives the model's relative change in demand.
 
-Start by [comparing the six demand curves](distributions.md). The
+[Fit a model to sales history](estimation.md) or start by [comparing the six demand curves](distributions.md). The
 [exponential example](exponential.md) walks through a price change.
 Use the [agent guide](agents.md) to evaluate a scenario and return JSON.

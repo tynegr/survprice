@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ._base import Array, Distribution, positive
+from ._base import Array, Distribution, positive, required
 
 
 @dataclass(frozen=True)
@@ -13,7 +13,7 @@ class Exponential(Distribution):
 
     Parameters
     ----------
-    rate : float
+    rate : float, optional
         Positive finite hazard per unit of price.
 
     Notes
@@ -28,16 +28,16 @@ class Exponential(Distribution):
     -1.0
     """
 
-    rate: float
+    rate: float | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "rate", positive(self.rate, "rate"))
 
     def _log_survival(self, price: Array) -> Array:
-        return -self.rate * price
+        return -required(self.rate) * price
 
     def _hazard(self, price: Array) -> Array:
-        return np.full_like(price, self.rate)
+        return np.full_like(price, required(self.rate))
 
     def _log_ratio(self, start: Array, end: Array) -> Array:
-        return self.rate * (start - end)
+        return required(self.rate) * (start - end)

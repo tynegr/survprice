@@ -3,6 +3,7 @@ theme:
   name: material
 nav:
   - Overview: index.md
+  - Fitting sales history: estimation.md
   - Choosing a demand curve: distributions.md
   - Guide for AI agents: agents.md
   - Exponential model: exponential.md

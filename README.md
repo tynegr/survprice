@@ -4,12 +4,52 @@ SurvPrice is a Python library for analysts and AI agents exploring how demand
 changes with price. It uses survival functions to compute price elasticity
 and compare two prices.
 
-**Alpha scope.** Choose a distribution and supply its parameters. Fitting
-models to sales history is planned for a later release.
+## Estimate elasticity from historical sales
 
-## Compare two prices
+This checkout targets `0.1.0a3`. Run the examples with `uv run python` from
+the repository. Each row below contains total units sold while a price was
+available for a given number of days.
 
-Run this example in Python (`uv run python` from a checkout). The rate is
+```pycon
+>>> import pandas as pd
+>>> from survprice import PriceSurvival
+>>> data = pd.DataFrame(
+...     {
+...         "price": [100, 110, 120, 130],
+...         "sales": [240, 100, 240, 60],
+...         "days": [3, 4, 6, 3],
+...     }
+... )
+>>> result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="days")
+>>> round(result.elasticity(110), 2)
+-4.35
+>>> round(result.demand_ratio(110, 120), 4)
+0.6735
+>>> result.curve["isotonic_survival"].round(3).tolist()
+[1.0, 0.425, 0.425, 0.25]
+
+```
+
+At 110 the estimated local elasticity is −4.35. A move from 110 to 120
+leaves about 67.35% of demand under this fitted exponential model.
+These synthetic observations illustrate the method. Historical price
+differences alone cannot establish a causal effect.
+
+Use `time="week"` to count distinct periods per price bin, or omit both
+time and exposure when rows cover equal periods. By default a bin needs
+two exposure units. Inspect `result.curve` to see which bins qualified,
+`result.params` for the estimates and `result.summary()` for a JSON-ready
+report.
+
+Choose any of the six families below. Omit a parameter to estimate it,
+or supply a value to hold it fixed. For example,
+`PriceSurvival(distribution=Weibull(shape=1.5))` estimates only the scale.
+See the [estimation guide](docs/estimation.md) for grouping, weighted
+isotonic regression, the log-scale fit and model limitations.
+
+## Compare two prices with a known rate
+
+A fully specified distribution works on its own. The rate below is
 illustrative and measured per unit of price.
 
 ```pycon
