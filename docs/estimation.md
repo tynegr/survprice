@@ -6,6 +6,11 @@ zero sales when the product was available. A stockout provides no information
 about unmet demand. Promotions, changes in traffic and seasonal trends can
 confound the association between price and sales.
 
+`PriceSurvival()` starts with an exponential curve. Each equal price step
+reduces demand by the same percentage under that assumption. If you expect
+a different pattern, [choose a curve](distributions.md) or
+[compare several](#compare-distributions-on-one-history).
+
 ```python
 import pandas as pd
 
@@ -182,14 +187,17 @@ selected = table.loc[["weibull", "log_logistic"], columns]
 
 At 100 both curves fit the historical log demand closely. Their elasticities
 differ by about 0.52 because the two families imply different local slopes.
-The table keeps the requested order. Training R² measures in-sample agreement
-and does not establish which curve predicts a future price change best.
+[Check both models on separate price tests](distributions.md#when-two-curves-fit-equally-well)
+for a small change around 100 and a larger move to 110. A higher training
+R² alone cannot tell you which model will be closer.
 
 `compare_distributions` accepts the same column names as `PriceSurvival.fit`
 and the same `binning`, `n_bins`, `min_exposure` and `monotonic` options as
 the estimator. It constructs one set of bins, eligibility flags, exposure
 weights and log targets. Each family estimates its own free intercept and
-parameters using the objective above. The `n_free_params` column counts
+parameters using the objective above. The summary keeps the requested
+order and reports each model's parameters and fitting errors. The
+`n_free_params` column counts
 estimated distribution parameters only. It excludes the intercept, fixed
 values and the Pareto minimum.
 

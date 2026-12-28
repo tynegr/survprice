@@ -6,8 +6,8 @@ theme:
 nav:
   - Overview: index.md
   - Fitting sales history: estimation.md
-  - Plotting price response: plotting.md
   - Choosing a demand curve: distributions.md
+  - Plotting price response: plotting.md
   - Guide for AI agents: agents.md
   - Exponential model: exponential.md
 markdown_extensions:

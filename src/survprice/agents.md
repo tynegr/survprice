@@ -82,8 +82,15 @@ rows = json.loads(table.to_json(orient="records"))
 
 Use `comparison.results["exponential"]` for the individual fit and its
 diagnostics. `comparison.elasticity(price)` returns a mapping for successful
-families only. Report how estimates vary across plausible models. Avoid
-selecting a winner from in-sample R² alone.
+families only. For equal price steps, a constant percentage loss suggests
+`Exponential`. For equal percentage steps, it suggests `Pareto` above its
+minimum. State which assumption each candidate makes.
+
+Compare elasticities at the same price inside the shared range. For a
+specific price move, check `demand_ratio` against comparable observations
+held out of fitting. If the data cannot distinguish the models, report
+the estimates side by side. Avoid selecting a winner from training R²
+or assigning a confidence level to the spread between models.
 
 ## Export a figure when requested
 
