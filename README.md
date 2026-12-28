@@ -56,7 +56,9 @@ Call `result.plot()` to see how the model fits the same four prices.
 ![Exponential fit to daily sales at four prices, with elasticity, hazard and days available](docs/images/quickstart.png)
 
 The observed sales rate rises from 25 to 40 units per day between 110 and
-120. Isotonic regression pools those observations at 34 per day (orange).
+120. Under the model, anyone willing to pay 120 would also pay 110.
+To keep demand from rising with price, [isotonic regression](docs/estimation.md#why-use-an-isotonic-curve)
+pools those observations at 34 per day (orange).
 The exponential curve (green) uses all four prices to estimate the decline.
 The [step-by-step derivation](docs/mathematics.md) explains why the model
 predicts a drop even though both prices have the same smoothed demand.
