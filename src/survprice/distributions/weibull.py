@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ._base import Array, log_relative
+from ._base import Array, log_relative, required
 from ._shape_scale import ShapeScale
 
 
@@ -14,9 +14,9 @@ class Weibull(ShapeScale):
 
     Parameters
     ----------
-    shape : float
+    shape : float, optional
         Positive finite exponent. At shape one the hazard is constant.
-    scale : float
+    scale : float, optional
         Positive finite price where survival equals exp(-1).
 
     Notes
@@ -28,14 +28,17 @@ class Weibull(ShapeScale):
         return -np.exp(self._log_power(price))
 
     def _elasticity(self, price: Array) -> Array:
-        return self.shape * self._log_survival(price)
+        return required(self.shape) * self._log_survival(price)
 
     def _hazard(self, price: Array) -> Array:
         return np.exp(self._log_power_derivative(price))
 
     def _log_ratio(self, start: Array, end: Array) -> Array:
+        scale = required(self.scale)
         # Factor out the larger power before subtracting almost equal values.
-        high = np.where(start == end, self.scale, np.maximum(start, end))
-        low = np.where(start == end, self.scale, np.minimum(start, end))
-        delta = self._log_survival(high) * np.expm1(self.shape * log_relative(low, high))
+        high = np.where(start == end, scale, np.maximum(start, end))
+        low = np.where(start == end, scale, np.minimum(start, end))
+        delta = self._log_survival(high) * np.expm1(
+            required(self.shape) * log_relative(low, high)
+        )
         return np.where(start > end, delta, -delta)

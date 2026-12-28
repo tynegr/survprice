@@ -2,7 +2,8 @@
 
 Choose a model by the price response you expect. Keep the potential audience
 fixed when interpreting survival as relative demand. The parameters below
-describe a scenario supplied by the caller. Sales history alone does not
+describe a scenario supplied by the caller. To estimate unknown parameters,
+see [Fitting a curve to sales](estimation.md). Sales history alone does not
 establish the causal effect of a price change.
 
 ## Compare scenarios

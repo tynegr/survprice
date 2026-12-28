@@ -1,9 +1,44 @@
 # Using SurvPrice from an AI agent
 
-Use `survprice.distributions` to compare prices under a specified model.
-This alpha cannot fit a curve to sales history or recommend an optimal price.
+Use `PriceSurvival` for historical sales and `survprice.distributions`
+for a known model. Neither route recommends an optimal price.
 
-## Check the inputs
+## Estimate parameters from a table
+
+Confirm the price unit, unit of quantity, product, exposure convention
+and model family. Use total sales per row. Explicit exposure is a positive
+duration or count, such as days available. Alternatively pass `time="week"`
+to count distinct periods in each price bin. With neither column, every
+row has unit exposure. Confirm that assumption before using it.
+
+```pycon
+>>> import json
+>>> import pandas as pd
+>>> from survprice import PriceSurvival
+>>> data = pd.DataFrame({"p": [10, 20, 30], "q": [80, 60, 20], "days": [2, 3, 2]})
+>>> fit = PriceSurvival().fit(data, price="p", quantity="q", exposure="days")
+>>> record = fit.summary()
+>>> record["elasticity_at_20"] = round(fit.elasticity(20), 4)
+>>> json.loads(json.dumps(record, allow_nan=False))["elasticity_at_20"]
+-1.3863
+
+```
+
+The default model estimates an exponential rate. Pass, for example,
+`distribution=Weibull(shape=1.5)` to hold shape fixed during training.
+The Pareto minimum defaults to the lowest eligible price and must be
+positive. Tell the reader which parameters were supplied. Inspect
+`fit.curve` and report excluded bins, zero sales and any extrapolation.
+By default only bins with at least two exposure units enter the fit.
+The log fit uses exposure weights and a survival floor of 0.000001.
+
+Fitted survival is relative to the lowest bin mean. Avoid interpreting it as
+purchase probability. Report the price range, assumptions and log-scale
+fit R² with the estimate. An association in historical sales does not
+establish causation. If the fit fails, describe the input or identification
+problem. Never silently switch distributions or reduce the exposure threshold.
+
+## Check the inputs for a known model
 
 Ask for the model, its parameters and the price unit if any are missing.
 Never substitute example values. Both prices must be finite and nonnegative.

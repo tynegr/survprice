@@ -11,15 +11,23 @@ Array = NDArray[np.float64]
 Result = float | Array
 
 
-def finite(value: float, name: str) -> float:
+def required(value: float | None) -> float:
+    if value is None:
+        raise ValueError("Supply all distribution parameters or call PriceSurvival.fit first.")
+    return value
+
+
+def finite(value: float | None, name: str) -> float | None:
+    if value is None:
+        return None
     if isinstance(value, bool) or not isinstance(value, Real) or not isfinite(value):
         raise ValueError(f"{name} must be a finite real number.")
     return float(value)
 
 
-def positive(value: float, name: str) -> float:
+def positive(value: float | None, name: str) -> float | None:
     value = finite(value, name)
-    if value <= 0:
+    if value is not None and value <= 0:
         raise ValueError(f"{name} must be positive.")
     return value
 
