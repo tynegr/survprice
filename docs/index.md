@@ -5,10 +5,11 @@ A survival curve describes the share of potential buyers whose willingness to
 pay reaches a given price. If the potential audience stays constant, the ratio
 of two survival values gives the model's relative change in demand.
 
-[Fit a model to sales history](estimation.md) or
-[compare fitted distributions](estimation.md#compare-distributions-on-one-history)
-on the same observations. [Plot the fitted curves](plotting.md) to compare
-price sensitivity. To work with known parameters, start with the
-[six demand curves](distributions.md). The
-[exponential example](exponential.md) walks through a price change.
-Use the [agent guide](agents.md) to evaluate a scenario and return JSON.
+## Where to start
+
+- **I have sales data.** [Fit a curve](estimation.md) and check which prices contributed to the estimate.
+- **Which distribution should I use?** [Match the sales pattern to a curve](distributions.md) or [compare several on the same history](estimation.md#compare-distributions-on-one-history).
+- **Two models have similar R² but different elasticities.** [Check the models near your price](distributions.md#when-two-curves-fit-equally-well) and see what to report if the evidence is inconclusive.
+- **I want to see the curves.** [Plot demand and elasticity](plotting.md) across the observed prices.
+- **I know the parameters.** [Calculate a price change](exponential.md) directly.
+- **I'm building an AI agent.** [Check inputs and return JSON](agents.md).

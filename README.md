@@ -49,7 +49,9 @@ two exposure units. Inspect `result.curve` to see which bins qualified,
 `result.params` for the estimates and `result.summary()` for a JSON-ready
 report.
 
-Choose any of the six families below. Omit a parameter to estimate it,
+The default `PriceSurvival()` assumes that each $10 price increase removes
+the same fraction of remaining demand. See [Choose a curve](#choose-a-curve)
+for other patterns. Omit a parameter to estimate it,
 or supply a value to hold it fixed. For example,
 `PriceSurvival(distribution=Weibull(shape=1.5))` estimates only the scale.
 See the [estimation guide](docs/estimation.md) for grouping, weighted
@@ -57,10 +59,11 @@ isotonic regression, the log-scale fit and model limitations.
 
 ## Compare distribution assumptions
 
-How sensitive is the estimate to the shape of the demand curve?
-`compare_distributions` prepares the data once and fits all six families
-by default. Use `distributions` to choose a subset. Here we compare
-elasticities at 110 and inspect the price range used to fit Pareto.
+Does demand fall by a similar percentage each time the price rises by
+$10 (`Exponential`) or by 10% (`Pareto`)? If either seems plausible,
+use `compare_distributions` to see how much that choice changes elasticity
+at the same price. It prepares the data once and fits all six families
+unless you specify a subset.
 
 ```python
 import pandas as pd
@@ -94,11 +97,12 @@ elasticities, price_range
 ({'exponential': -4.35, 'pareto': -4.54}, (100.0, 130.0))
 ```
 
-The table includes each model's parameter values, number of free parameters,
-weighted log-scale R² and any fitting error. Read `comparison.errors` before
-reporting `comparison.elasticity([110, 120])`, which returns estimates for
-successful fits only. See [the six-model example](docs/estimation.md#compare-distributions-on-one-history)
-for two curves with similar fit quality and different local elasticities.
+At 110 the estimated elasticity changes from −4.35 to −4.54 depending on
+the assumption. Check `comparison.errors` for failed fits. If the estimates
+differ enough to affect your decision, check predictions on comparable
+price changes outside the training data. The [worked example](docs/distributions.md#when-two-curves-fit-equally-well)
+shows why the closer estimate for a small change around 100 can miss the
+effect of a move to 110, even with a higher training R².
 
 ## Plot fitted curves
 
@@ -159,17 +163,21 @@ compares the two prices directly.
 
 ## Choose a curve
 
-All six models expose `survival`, `log_survival`, `hazard`, `elasticity`,
-and `demand_ratio`. Import them from `survprice.distributions`.
+Start with units sold per day available under comparable conditions.
+Import the models from `survprice.distributions`. The [selection guide](docs/distributions.md)
+shows what to check for each pattern and how to handle a tie.
 
-| Model | Assumption |
+| Model | When to try it |
 | --- | --- |
-| `Uniform(upper)` | Demand falls linearly to zero at the upper price. |
-| `Exponential(rate)` | Equal price increments reduce demand by the same fraction. |
-| `Pareto(shape, minimum)` | Elasticity is constant above a minimum price. |
-| `Logistic(location, scale)` | Demand drops fastest near a threshold price. |
-| `Weibull(shape, scale)` | The magnitude of elasticity follows a power of price. |
-| `LogLogistic(shape, scale)` | Elasticity approaches a finite lower bound. |
+| `Uniform(upper)` | Equal price steps cost the same number of sales until demand reaches zero. |
+| `Exponential(rate)` | Equal price steps cost the same percentage of sales. |
+| `Pareto(shape, minimum)` | Equal percentage price increases cost the same percentage of sales above a minimum price. |
+| `Logistic(location, scale)` | Most of the drop in sales happens around a threshold price. |
+| `Weibull(shape, scale)` | The percentage lost per equal price step steadily rises or falls. |
+| `LogLogistic(shape, scale)` | The percentage lost per 10% price increase grows and then levels off. |
+
+All six models expose `survival`, `log_survival`, `hazard`, `elasticity`,
+and `demand_ratio`.
 
 Two models can agree on elasticity at today's price and disagree on the
 effect of a large change. Here both give −1 at 100. Doubling the price
