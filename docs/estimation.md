@@ -39,6 +39,10 @@ The two middle prices violate the decreasing order. Their pooled demand
 is (100 + 240) / (4 + 6) = 34 per day. Relative to the maximum of 80 per
 day, both now have survival 0.425.
 
+The fitted exponential curve still predicts a 32.65% drop from 110 to 120.
+The [mathematical derivation](mathematics.md) shows how all four prices
+contribute to that prediction.
+
 ## From sales to a relative curve
 
 1. Use finite nonnegative prices and quantities. A row represents one

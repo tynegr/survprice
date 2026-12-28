@@ -58,6 +58,7 @@ source-include = [
     "docs/exponential.md",
     "docs/distributions.md",
     "docs/estimation.md",
+    "docs/mathematics.md",
     "docs/plotting.md",
     "docs/images/*.png",
     "CONTRIBUTING.md",
