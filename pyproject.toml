@@ -2,11 +2,14 @@
 name = "survprice"
 version = "0.1.0a1"
 description = "Price elasticity through survival analysis for analysts and AI agents"
+authors = [{ name = "Egor Tishchenko" }]
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = []
+dependencies = [
+    "numpy>=1.26",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.3,<0.13"]
@@ -30,8 +33,8 @@ line-length = 96
 select = ["E", "F", "I", "UP", "B", "PT", "T20", "NPY", "RUF"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "--strict-markers --strict-config"
+testpaths = ["src", "tests"]
+addopts = "--strict-markers --strict-config --doctest-modules"
 
 [tool.coverage.run]
 branch = true
@@ -40,3 +43,6 @@ source = ["survprice"]
 [tool.coverage.report]
 show_missing = true
 fail_under = 95
+
+[tool.uv.build-backend]
+source-include = ["docs/exponential.md", "CONTRIBUTING.md", "CHANGELOG.md"]
