@@ -1,4 +1,9 @@
-# Plot price response
+---
+title: Plot demand curves and price elasticity in Python
+description: Visualize observed sales, fitted survival, elasticity and exposure in Matplotlib. Compare models on the same axes and export a figure.
+---
+
+# Plot demand curves and price elasticity in Python
 
 Install the plotting extra with `pip install "survprice[plot]"` when using a
 release that includes these methods. From a checkout run `uv sync --extra plot`.

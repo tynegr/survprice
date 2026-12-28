@@ -1,4 +1,14 @@
 site_name: SurvPrice
+site_description: Estimate price elasticity of demand and conversion in Python. Fit and compare six demand curves using survival analysis.
+site_url: !ENV [SURVPRICE_SITE_URL, "http://127.0.0.1:8000/"]
+hooks:
+  - scripts/docs.py
+watch:
+  - PYPI.md
+  - src/survprice/agents.md
+extra_templates:
+  - llms.txt
+  - llms-full.txt
 theme:
   name: material
   features:
@@ -6,11 +16,9 @@ theme:
 nav:
   - Overview: index.md
   - Fitting sales history: estimation.md
+  - Conversion rates: conversion.md
   - Choosing a demand curve: distributions.md
   - Mathematical derivation: mathematics.md
   - Plotting price response: plotting.md
   - Guide for AI agents: agents.md
   - Exponential model: exponential.md
-markdown_extensions:
-  - pymdownx.snippets:
-      check_paths: true

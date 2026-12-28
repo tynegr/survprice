@@ -1,4 +1,9 @@
-# Choosing a demand curve
+---
+title: How to choose a demand curve for price elasticity
+description: Compare six demand models in Python. See why Weibull and log-logistic curves with similar training scores predict different responses to a price increase.
+---
+
+# How to choose a demand curve
 
 Start with the price you care about. For sensitivity around 100, compare
 `elasticity(100)`. For a proposed move from 100 to 110, compare

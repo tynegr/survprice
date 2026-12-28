@@ -1,0 +1,7 @@
+{% for page in nav.pages -%}
+{{ full_text(page) }}
+{% if not loop.last %}
+---
+
+{% endif -%}
+{% endfor %}

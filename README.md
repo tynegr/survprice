@@ -1,18 +1,29 @@
-# SurvPrice
+# SurvPrice — Price Elasticity of Demand and Conversion in Python
 
-SurvPrice helps analysts and AI agents estimate **price elasticity** in
-Python. It uses a survival function to model the share of potential buyers
-willing to pay a given price or more.
+How much does demand fall when you raise a price? SurvPrice uses survival
+analysis to estimate **price elasticity** from a pandas DataFrame. Fit six
+demand curves to sales per day or measure how the [share of visits with a
+purchase](docs/conversion.md) changes with price.
 
 [Fit a curve](docs/estimation.md) · [Choose a model](docs/distributions.md) · [Plot results](docs/plotting.md) · [Guide for AI agents](src/survprice/agents.md)
 
-With Python 3.11 or later, run `python -m pip install .` from a checkout.
-Use `python -m pip install ".[plot]"` to include Matplotlib.
-Each Python example runs in a fresh notebook cell.
+## Quick start
 
-## Estimate elasticity from historical sales
+With Python 3.11 or later, install from the repository root.
+
+```sh
+python -m pip install .
+```
+
+Use `python -m pip install ".[plot]"` to include Matplotlib. Each Python
+example runs in a fresh notebook cell. Fitting requires version 0.1.0a3 or
+later. With [0.1.0a1](https://pypi.org/project/survprice/0.1.0a1/), use the
+[known-rate example](#use-a-known-rate-without-sales-data).
+
+### Estimate price elasticity from historical sales
 
 What would happen to demand if you raised the price from **110 to 120**?
+The default exponential model predicts a **32.65% drop** in this example.
 Each row below gives total sales and the number of days the product was
 available at that price. Pass `exposure="days"` to compare sales per day.
 
@@ -48,6 +59,13 @@ result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="da
 
 This example uses synthetic data. Historical sales alone cannot establish
 the causal effect of a price change.
+
+### Can I estimate the price elasticity of conversion?
+
+Yes. Pass the count of visits with a purchase as `quantity` and all eligible
+visits as `exposure`. In the [conversion example](docs/conversion.md),
+traffic doubles and more visitors buy, yet conversion falls from 10% to 8%.
+That is a **20% relative decrease**, or 2 percentage points.
 
 ## Plot the fitted curve
 

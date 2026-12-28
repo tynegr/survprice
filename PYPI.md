@@ -1,0 +1,65 @@
+# SurvPrice — Price Elasticity of Demand and Conversion in Python
+
+SurvPrice estimates how demand or conversion changes with price. Use
+survival analysis to fit a curve to sales per day or conversion rates
+in a pandas DataFrame and compare six models of willingness to pay.
+
+## Installation
+
+Use Python 3.11 or later. From a checkout, run `python -m pip install .`.
+Fitting requires SurvPrice 0.1.0a3 or later. Once a compatible release is
+available on PyPI, install it with `python -m pip install "survprice>=0.1.0a3"`.
+
+## What happens if the price rises from 110 to 120?
+
+The fitted exponential model predicts **32.65% less demand** in this
+synthetic example. Each row gives the total units sold while a product
+was available at one price. Pass the number of days as exposure so the
+model compares units sold per day.
+
+```python
+import pandas as pd
+
+from survprice import PriceSurvival
+
+sales = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130],
+        "units": [240, 100, 240, 60],
+        "days": [3, 4, 6, 3],
+    }
+)
+fit = PriceSurvival().fit(sales, price="price", quantity="units", exposure="days")
+change_pct = 100 * (fit.demand_ratio(110, 120) - 1)
+
+round(fit.elasticity(110), 2), round(change_pct, 2)
+```
+
+```text
+(-4.35, -32.65)
+```
+
+At 110, a 1% price increase corresponds to roughly 4.35% less demand.
+For the full move to 120, use the demand ratio. Local elasticity can
+change along the curve. Historical sales alone cannot establish causation.
+
+## Can I model conversion instead of sales per day?
+
+Yes. Use the number of visits with a purchase as `quantity` and the total
+number of eligible visits as `exposure`. Compare similar audiences and
+count each visit once. A fall from 10% conversion to 8% is a 20% relative
+decrease. The corresponding `demand_ratio` is 0.8.
+
+## What does the model assume?
+
+SurvPrice uses a survival function to describe the share of buyers willing
+to pay at least a given price. With a constant audience, the ratio of two
+survival values gives the fraction of demand retained after a price increase.
+
+The default exponential model assumes that equal price increases remove
+the same fraction of remaining demand. Use `compare_distributions` to
+compare it with Pareto, Weibull, logistic, log-logistic and uniform curves.
+Inspect `fit.curve` for the data behind the estimate and `fit.summary()`
+for a JSON-ready report. The optional `survprice[plot]` extra enables
+`fit.plot()`. The package includes an offline guide for AI agents in
+`survprice/agents.md`.

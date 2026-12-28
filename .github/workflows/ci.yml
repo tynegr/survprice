@@ -30,7 +30,12 @@ jobs:
       - run: uv run --locked ty check
       - run: uv run --locked pytest --cov
       - if: matrix.python == '3.13'
-        run: uv run --locked --group docs mkdocs build --strict
+        name: Build and verify documentation under a URL prefix
+        env:
+          SURVPRICE_SITE_URL: https://example.org/survprice/
+        run: |
+          uv run --locked --group docs mkdocs build --strict
+          uv run --locked --group docs python scripts/check_docs.py
       - run: uv build
       - name: Run notebook examples against the wheel and bundled guide
         run: >-

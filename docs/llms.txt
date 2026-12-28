@@ -1,0 +1,13 @@
+# {{ config.site_name }}
+
+> {{ config.site_description }}
+
+## Documentation
+{% for page in nav.pages %}
+- [{{ page.meta.title }}]({{ page.canonical_url }}): {{ page.meta.description }}
+{%- endfor %}
+
+## Optional
+
+- [Full documentation in Markdown]({{ config.site_url }}llms-full.txt)
+- [Releases on PyPI](https://pypi.org/project/survprice/)

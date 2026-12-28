@@ -1,9 +1,29 @@
 [project]
 name = "survprice"
 version = "0.1.0a3"
-description = "Price elasticity through survival analysis for analysts and AI agents"
+description = "Estimate the price elasticity of demand and conversion in Python using survival analysis"
 authors = [{ name = "Egor Tishchenko" }]
-readme = "README.md"
+readme = "PYPI.md"
+keywords = [
+    "price elasticity of demand",
+    "conversion rate",
+    "demand curve fitting",
+    "willingness to pay",
+    "survival analysis",
+    "isotonic regression",
+    "pricing",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -12,6 +32,10 @@ dependencies = [
     "pandas>=2.2",
     "scipy>=1.12",
 ]
+
+[project.urls]
+"Release history" = "https://pypi.org/project/survprice/#history"
+"Download" = "https://pypi.org/project/survprice/#files"
 
 [project.optional-dependencies]
 plot = [
@@ -54,10 +78,12 @@ fail_under = 95
 
 [tool.uv.build-backend]
 source-include = [
+    "README.md",
     "scripts/check_examples.py",
     "docs/exponential.md",
     "docs/distributions.md",
     "docs/estimation.md",
+    "docs/conversion.md",
     "docs/mathematics.md",
     "docs/plotting.md",
     "docs/images/*.png",

@@ -14,12 +14,35 @@ uv run pre-commit run --all-files
 uv run ty check
 MPLBACKEND=Agg uv run pytest --cov
 uv run --group docs mkdocs build --strict
+uv run python scripts/check_docs.py
 uv build
 uv run --isolated --no-project --with "dist/survprice-$(uv version --short)-py3-none-any.whl" \
     python -I scripts/check_examples.py
 MPLBACKEND=Agg uv run --isolated --no-project \
     --with "dist/survprice-$(uv version --short)-py3-none-any.whl[plot]" \
     python -I scripts/check_examples.py --plot
+```
+
+## Documentation and package description
+
+Edit `PYPI.md` for the package description and the start of the docs homepage.
+Keep this introduction self-contained so it also renders on PyPI. The longer
+repository README links to the source files. The agent page includes
+`src/survprice/agents.md` from the package.
+
+Set a unique `title` and `description` in the front matter of each guide
+and add it to `nav` in `mkdocs.yml`. MkDocs builds `llms.txt` and
+`llms-full.txt` from those pages in navigation order.
+
+Local builds use `http://127.0.0.1:8000/`. Before publishing the site, set
+`SURVPRICE_SITE_URL` to its absolute public URL including any path prefix.
+The sitemap, canonical links and text exports share this setting. Test
+the public layout locally with a reserved example domain.
+
+```sh
+export SURVPRICE_SITE_URL=https://example.org/survprice/
+uv run --group docs mkdocs build --strict
+uv run python scripts/check_docs.py
 ```
 
 ## Notebook examples
