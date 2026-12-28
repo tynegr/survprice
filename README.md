@@ -45,3 +45,7 @@ Read it offline from any Python session.
 
 The source archive includes `docs/exponential.md` and
 `CONTRIBUTING.md`. MIT licensed.
+
+## Author
+
+Created and maintained by [Egor Tishchenko](https://github.com/tynegr).

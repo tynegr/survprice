@@ -2,6 +2,7 @@
 name = "survprice"
 version = "0.1.0a1"
 description = "Price elasticity through survival analysis for analysts and AI agents"
+authors = [{ name = "Egor Tishchenko" }]
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
