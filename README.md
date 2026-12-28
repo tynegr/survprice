@@ -1,14 +1,20 @@
 # SurvPrice
 
-SurvPrice is a Python library for analysts and AI agents exploring how demand
-changes with price. It uses survival functions to compute price elasticity
-and compare two prices.
+SurvPrice helps analysts and AI agents estimate **price elasticity** in
+Python. It uses a survival function to model the share of potential buyers
+willing to pay a given price or more.
+
+[Fit a curve](docs/estimation.md) · [Choose a model](docs/distributions.md) · [Plot results](docs/plotting.md) · [Guide for AI agents](src/survprice/agents.md)
+
+With Python 3.11 or later, run `python -m pip install .` from a checkout.
+Use `python -m pip install ".[plot]"` to include Matplotlib.
+Each Python example runs in a fresh notebook cell.
 
 ## Estimate elasticity from historical sales
 
-Paste any Python block into a fresh notebook cell with SurvPrice installed.
-The output appears below the code. Each row in this example records units
-sold and the number of days the price was available.
+What would happen to demand if you raised the price from **110 to 120**?
+Each row below gives total sales and the number of days the product was
+available at that price. Pass `exposure="days"` to compare sales per day.
 
 ```python
 import pandas as pd
@@ -28,44 +34,89 @@ result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="da
 {
     "elasticity": round(result.elasticity(110), 2),
     "demand_ratio": round(result.demand_ratio(110, 120), 4),
-    "isotonic_survival": result.curve["isotonic_survival"].round(3).tolist(),
 }
 ```
 
 ```text
-{'elasticity': -4.35,
- 'demand_ratio': 0.6735,
- 'isotonic_survival': [1.0, 0.425, 0.425, 0.25]}
+{'elasticity': -4.35, 'demand_ratio': 0.6735}
 ```
 
-At 110 the estimated local elasticity is −4.35. A move from 110 to 120
-leaves about 67.35% of demand under this fitted exponential model.
+- **At 110**, the elasticity of −4.35 means a 1% price increase corresponds
+  to roughly 4.35% less demand.
+- **From 110 to 120**, the demand ratio of 0.6735 means the model predicts
+  67.35% of the original demand, a **32.65% drop**.
+
+This example uses synthetic data. Historical sales alone cannot establish
+the causal effect of a price change.
+
+## Plot the fitted curve
+
+Call `result.plot()` to see how the model fits the same four prices.
+
+![Exponential fit to daily sales at four prices, with elasticity, hazard and days available](docs/images/quickstart.png)
+
+The observed sales rate rises from 25 to 40 units per day between 110 and
+120. Isotonic regression pools those observations at 34 per day (orange).
+The exponential curve (green) uses all four prices to estimate the decline.
 The [step-by-step derivation](docs/mathematics.md) explains why the model
 predicts a drop even though both prices have the same smoothed demand.
-These synthetic observations illustrate the method. Historical price
-differences alone cannot establish a causal effect.
 
-Use `time="week"` to count distinct periods per price bin, or omit both
-time and exposure when rows cover equal periods. By default a bin needs
-two exposure units. Inspect `result.curve` to see which bins qualified,
-`result.params` for the estimates and `result.summary()` for a JSON-ready
-report.
+Inspect `result.curve` for the values behind the chart and `result.summary()`
+for a JSON-ready report.
 
-The default `PriceSurvival()` assumes that each $10 price increase removes
-the same fraction of remaining demand. See [Choose a curve](#choose-a-curve)
-for other patterns. Omit a parameter to estimate it,
-or supply a value to hold it fixed. For example,
-`PriceSurvival(distribution=Weibull(shape=1.5))` estimates only the scale.
-See the [estimation guide](docs/estimation.md) for grouping, weighted
-isotonic regression, the log-scale fit and model limitations.
+<details>
+<summary>Run the full plotting example in a notebook</summary>
 
-## Compare distribution assumptions
+```python
+# Requires survprice[plot]
+import pandas as pd
 
-Does demand fall by a similar percentage each time the price rises by
-$10 (`Exponential`) or by 10% (`Pareto`)? If either seems plausible,
-use `compare_distributions` to see how much that choice changes elasticity
-at the same price. It prepares the data once and fits all six families
-unless you specify a subset.
+from survprice import PriceSurvival
+
+data = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130],
+        "sales": [240, 100, 240, 60],
+        "days": [3, 4, 6, 3],
+    }
+)
+
+result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="days")
+figure = result.plot()
+assert len(figure.axes) == 4
+```
+
+Use `figure.savefig("response.png", dpi=144)` to export the chart.
+The [plotting guide](docs/plotting.md) explains each panel.
+
+</details>
+
+## Choose a curve
+
+The default `PriceSurvival()` fits an exponential curve. Each equal price
+increase removes the same fraction of remaining demand. If you expect
+a different pattern, pass a model from `survprice.distributions`.
+
+| Model | When to try it |
+| --- | --- |
+| `Uniform(upper)` | Equal price steps cost the same number of sales until demand reaches zero. |
+| `Exponential(rate)` | Equal price steps cost the same percentage of sales. |
+| `Pareto(shape, minimum)` | Equal percentage price increases cost the same percentage of sales above a minimum price. |
+| `Logistic(location, scale)` | Most of the drop in sales happens around a threshold price. |
+| `Weibull(shape, scale)` | The percentage lost per equal price step steadily rises or falls. |
+| `LogLogistic(shape, scale)` | The percentage lost per 10% price increase grows and then levels off. |
+
+Omit a parameter to estimate it or supply a value to hold it fixed.
+For example, `PriceSurvival(distribution=Weibull(shape=1.5))` estimates
+only the scale. The [selection guide](docs/distributions.md) explains
+how to check each assumption.
+
+<details>
+<summary>What if two curves both look plausible?</summary>
+
+Use `compare_distributions` to see how much the estimate at 110 depends on
+the model. This example compares equal price steps with equal percentage
+steps on the same sales history.
 
 ```python
 import pandas as pd
@@ -88,59 +139,19 @@ comparison = compare_distributions(
     exposure="days",
     distributions=[Exponential(), Pareto()],
 )
-table = comparison.summary(price=110)
-elasticities = table["elasticity"].round(2).to_dict()
-price_range = comparison.results["pareto"].price_range
-
-elasticities, price_range
+comparison.summary(price=110)["elasticity"].round(2).to_dict()
 ```
 
 ```text
-({'exponential': -4.35, 'pareto': -4.54}, (100.0, 130.0))
+{'exponential': -4.35, 'pareto': -4.54}
 ```
 
-At 110 the estimated elasticity changes from −4.35 to −4.54 depending on
-the assumption. Check `comparison.errors` for failed fits. If the estimates
-differ enough to affect your decision, check predictions on comparable
-price changes outside the training data. The [worked example](docs/distributions.md#when-two-curves-fit-equally-well)
-shows why the closer estimate for a small change around 100 can miss the
-effect of a move to 110, even with a higher training R².
+Inspect `comparison.errors` for failed fits. If the choice affects your
+decision, [check both predictions on a separate price test](docs/distributions.md#when-two-curves-fit-equally-well).
 
-## Plot fitted curves
+</details>
 
-From a checkout, use `uv run --extra plot python`. Matplotlib is available
-through the optional `plot` extra. Call `result.plot()` to inspect observations,
-the isotonic steps, the fitted curve, elasticity, hazard and exposure together.
-Use `comparison.plot()` to see how the choice of distribution affects elasticity.
-
-```python
-# Requires survprice[plot]
-import pandas as pd
-
-from survprice import compare_distributions
-
-data = pd.DataFrame(
-    {
-        "price": [40, 55, 70, 85, 100, 115, 130, 145, 160],
-        "days": [4, 8, 6, 9, 7, 5, 8, 6, 3],
-        "units": [376, 640, 516, 621, 385, 215, 264, 144, 54],
-    }
-)
-
-comparison = compare_distributions(
-    data, price="price", quantity="units", exposure="days", binning="exact"
-)
-figure = comparison.plot()
-assert len(figure.axes) == 2
-```
-
-Use `figure.savefig("comparison.png", dpi=180)` to export the chart. The
-[plotting guide](docs/plotting.md) also covers PDF export and drawing
-individual panels on existing Matplotlib axes.
-
-![Survival and point elasticity for six fitted distributions](docs/images/distribution-comparison.png)
-
-## Compare two prices with a known rate
+## Use a known rate without sales data
 
 A fully specified distribution works on its own. The rate below is
 illustrative and measured per unit of price.
@@ -162,42 +173,6 @@ elasticity, round(ratio, 4)
 At the supplied rate, raising the price from 100 to 110 implies about 9.52%
 less demand. Elasticity describes the local response at 100. The ratio
 compares the two prices directly.
-
-## Choose a curve
-
-Start with units sold per day available under comparable conditions.
-Import the models from `survprice.distributions`. The [selection guide](docs/distributions.md)
-shows what to check for each pattern and how to handle a tie.
-
-| Model | When to try it |
-| --- | --- |
-| `Uniform(upper)` | Equal price steps cost the same number of sales until demand reaches zero. |
-| `Exponential(rate)` | Equal price steps cost the same percentage of sales. |
-| `Pareto(shape, minimum)` | Equal percentage price increases cost the same percentage of sales above a minimum price. |
-| `Logistic(location, scale)` | Most of the drop in sales happens around a threshold price. |
-| `Weibull(shape, scale)` | The percentage lost per equal price step steadily rises or falls. |
-| `LogLogistic(shape, scale)` | The percentage lost per 10% price increase grows and then levels off. |
-
-All six models expose `survival`, `log_survival`, `hazard`, `elasticity`,
-and `demand_ratio`.
-
-Two models can agree on elasticity at today's price and disagree on the
-effect of a large change. Here both give −1 at 100. Doubling the price
-retains about 37% of demand in one model and 50% in the other.
-
-```python
-from survprice.distributions import Exponential, Pareto
-
-models = [Exponential(rate=0.01), Pareto(shape=1, minimum=50)]
-elasticities = [model.elasticity(100) for model in models]
-ratios = [round(model.demand_ratio(100, 200), 4) for model in models]
-
-elasticities, ratios
-```
-
-```text
-([-1.0, -1.0], [0.3679, 0.5])
-```
 
 ## For AI agents
 
