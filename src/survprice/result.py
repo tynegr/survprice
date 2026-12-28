@@ -1,14 +1,22 @@
 """Inspection and evaluation of an estimated relative survival curve."""
 
+from __future__ import annotations
+
 import warnings
 from dataclasses import asdict, dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 from numpy.typing import ArrayLike
 
+from . import _plotting
 from ._fitting import Family
 from .distributions._base import Array, Result, _prices, _result
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 
 class ExtrapolationWarning(UserWarning):
@@ -110,3 +118,23 @@ class PriceSurvivalResult:
         # tanh(log(r) / 2) equals (r - 1) / (r + 1), including the zero-demand limit.
         half_change = np.tanh(self.distribution._log_ratio(low, high) / 2)
         return _result(half_change * (1 + low / high) / ((high - low) / high))
+
+    def plot(self) -> Figure:
+        """Return a four-panel Matplotlib figure for the fitted price response."""
+        return _plotting.overview(self)
+
+    def plot_survival(self, *, ax: Axes | None = None) -> Axes:
+        """Show observed, isotonic and fitted relative survival on new or supplied axes."""
+        return _plotting.panel(self, "survival", ax)
+
+    def plot_elasticity(self, *, ax: Axes | None = None) -> Axes:
+        """Plot point elasticity and its unit threshold on new or supplied axes."""
+        return _plotting.panel(self, "elasticity", ax)
+
+    def plot_hazard(self, *, ax: Axes | None = None) -> Axes:
+        """Plot the fitted hazard per price unit on new or supplied axes."""
+        return _plotting.panel(self, "hazard", ax)
+
+    def plot_exposure(self, *, ax: Axes | None = None) -> Axes:
+        """Show exposure by price bin on new or supplied axes."""
+        return _plotting.panel(self, "exposure", ax)

@@ -78,6 +78,24 @@ reporting `comparison.elasticity([110, 120])`, which returns estimates for
 successful fits only. See [the six-model example](docs/estimation.md#compare-distributions-on-one-history)
 for two curves with similar fit quality and different local elasticities.
 
+## Plot fitted curves
+
+From a checkout, use `uv run --extra plot python`. Matplotlib is available
+through the optional `plot` extra. Call `result.plot()` to inspect observations,
+the isotonic steps, the fitted curve, elasticity, hazard and exposure together.
+Use `comparison.plot()` to see how the choice of distribution affects elasticity.
+
+```python
+figure = result.plot()
+figure.savefig("price-response.pdf")
+comparison.plot().savefig("comparison.png", dpi=180)
+```
+
+The [plotting guide](docs/plotting.md) reproduces the six-model comparison
+below and shows how to draw individual panels on your own Matplotlib axes.
+
+![Survival and point elasticity for six fitted distributions](docs/images/distribution-comparison.png)
+
 ## Compare two prices with a known rate
 
 A fully specified distribution works on its own. The rate below is
