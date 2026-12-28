@@ -4,29 +4,32 @@ Install the plotting extra with `pip install "survprice[plot]"` when using a
 release that includes these methods. From a checkout run `uv sync --extra plot`.
 Matplotlib is optional. Plotting uses the fitted results in memory and never
 refits a distribution, changes the global style or calls `show()`.
+Each block runs in its own notebook cell. In a script, call
+`matplotlib.pyplot.show()` to display the figures.
 
 ## One distribution
 
 These synthetic observations give total sales during periods of different
 lengths. We keep all nine price levels and fit a logistic response.
 
-```pycon
->>> import pandas as pd
->>> from survprice import PriceSurvival, compare_distributions
->>> from survprice.distributions import Logistic
->>> sales = pd.DataFrame(
-...     {
-...         "price": [40, 55, 70, 85, 100, 115, 130, 145, 160],
-...         "days": [4, 8, 6, 9, 7, 5, 8, 6, 3],
-...         "units": [376, 640, 516, 621, 385, 215, 264, 144, 54],
-...     }
-... )
->>> columns = dict(price="price", quantity="units", exposure="days")
->>> fit = PriceSurvival(distribution=Logistic(), binning="exact").fit(sales, **columns)
->>> figure = fit.plot()
->>> len(figure.axes)
-4
+```python
+import pandas as pd
 
+from survprice import PriceSurvival
+from survprice.distributions import Logistic
+
+sales = pd.DataFrame(
+    {
+        "price": [40, 55, 70, 85, 100, 115, 130, 145, 160],
+        "days": [4, 8, 6, 9, 7, 5, 8, 6, 3],
+        "units": [376, 640, 516, 621, 385, 215, 264, 144, 54],
+    }
+)
+columns = dict(price="price", quantity="units", exposure="days")
+
+fit = PriceSurvival(distribution=Logistic(), binning="exact").fit(sales, **columns)
+figure = fit.plot()
+assert len(figure.axes) == 4
 ```
 
 ![Logistic fit with survival, elasticity, hazard and exposure](images/price-response.png)
@@ -48,12 +51,23 @@ uses the right-hand derivative described in the [model guide](distributions.md).
 
 ## Compare distributions
 
-```pycon
->>> comparison = compare_distributions(sales, binning="exact", **columns)
->>> pair = comparison.plot()
->>> len(pair.axes)
-2
+```python
+import pandas as pd
 
+from survprice import compare_distributions
+
+sales = pd.DataFrame(
+    {
+        "price": [40, 55, 70, 85, 100, 115, 130, 145, 160],
+        "days": [4, 8, 6, 9, 7, 5, 8, 6, 3],
+        "units": [376, 640, 516, 621, 385, 215, 264, 144, 54],
+    }
+)
+columns = dict(price="price", quantity="units", exposure="days")
+
+comparison = compare_distributions(sales, binning="exact", **columns)
+pair = comparison.plot()
+assert len(pair.axes) == 2
 ```
 
 ![Fitted survival and elasticity across six distributions](images/distribution-comparison.png)
@@ -69,23 +83,37 @@ the reasons.
 `plot()` returns a Matplotlib figure. Single-panel methods return an axes
 object. Omit `ax` to create one or pass an existing axis for composition.
 
-```pycon
->>> import matplotlib.pyplot as plt
->>> custom, (left, right) = plt.subplots(1, 2, figsize=(13, 5), layout="constrained")
->>> fit.plot_exposure(ax=left) is left
-True
->>> comparison.plot_elasticity(ax=right) is right
-True
->>> for axis in (left, right):
-...     _ = axis.set_xlabel("Price (USD)")
->>> from io import BytesIO
->>> pdf = BytesIO()
->>> custom.savefig(pdf, format="pdf", bbox_inches="tight")
->>> pdf.getvalue().startswith(b"%PDF")
-True
->>> for chart in (custom, pair, figure):
-...     plt.close(chart)
+```python
+from io import BytesIO
 
+import matplotlib.pyplot as plt
+import pandas as pd
+
+from survprice import compare_distributions
+
+sales = pd.DataFrame(
+    {
+        "price": [40, 55, 70, 85, 100, 115, 130, 145, 160],
+        "days": [4, 8, 6, 9, 7, 5, 8, 6, 3],
+        "units": [376, 640, 516, 621, 385, 215, 264, 144, 54],
+    }
+)
+columns = dict(price="price", quantity="units", exposure="days")
+
+comparison = compare_distributions(sales, binning="exact", **columns)
+fit = comparison.results["logistic"]
+
+custom, (left, right) = plt.subplots(1, 2, figsize=(13, 5), layout="constrained")
+exposure = fit.plot_exposure(ax=left)
+elasticity = comparison.plot_elasticity(ax=right)
+assert exposure is left and elasticity is right
+
+for axis in (left, right):
+    axis.set_xlabel("Price (USD)")
+
+pdf = BytesIO()
+custom.savefig(pdf, format="pdf", bbox_inches="tight")
+assert pdf.getvalue().startswith(b"%PDF")
 ```
 
 A single fit offers `plot_survival()`, `plot_elasticity()`, `plot_hazard()`

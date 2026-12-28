@@ -11,14 +11,18 @@ establish the causal effect of a price change.
 At price 100, both of these curves have elasticity −1. They make different
 predictions when the price doubles.
 
-```pycon
->>> from survprice.distributions import Exponential, Pareto
->>> models = [Exponential(rate=0.01), Pareto(shape=1, minimum=50)]
->>> [m.elasticity(100) for m in models]
-[-1.0, -1.0]
->>> [round(float(m.demand_ratio(100, 200)), 4) for m in models]
-[0.3679, 0.5]
+```python
+from survprice.distributions import Exponential, Pareto
 
+models = [Exponential(rate=0.01), Pareto(shape=1, minimum=50)]
+elasticities = [model.elasticity(100) for model in models]
+ratios = [round(model.demand_ratio(100, 200), 4) for model in models]
+
+elasticities, ratios
+```
+
+```text
+([-1.0, -1.0], [0.3679, 0.5])
 ```
 
 Local sensitivity alone cannot select between these curves. Compare the

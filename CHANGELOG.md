@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Copy any README or guide example directly into a notebook cell. CI checks
+  the code, expected results and plots against the installed wheel.
 - Plot fitted survival, point elasticity, hazard and exposure with the optional
   Matplotlib extra. Compare distributions side by side or draw individual panels
   on existing axes.
