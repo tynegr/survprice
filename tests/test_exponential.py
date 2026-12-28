@@ -2,7 +2,7 @@ import math
 
 import numpy as np
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from survprice.distributions import Exponential
@@ -59,6 +59,7 @@ def test_tail_and_overflow() -> None:
 
 
 @given(rate=st.floats(0.001, 0.1), price=st.floats(1, 1000))
+@example(rate=0.1, price=902.7700174791419)
 def test_model_invariants(rate: float, price: float) -> None:
     model = Exponential(rate=rate)
     assert 0 <= model.survival(price + 1) <= model.survival(price) <= 1
@@ -67,7 +68,8 @@ def test_model_invariants(rate: float, price: float) -> None:
     assert Exponential(rate=rate / 100).elasticity(price * 100) == pytest.approx(
         model.elasticity(price)
     )
-    step = 1e-5
+    # Log survival is linear in price, so a wider step reduces cancellation without bias.
+    step = 1 / 128
     upper = math.log(float(model.survival(price * (1 + step))))
     lower = math.log(float(model.survival(price * (1 - step))))
     assert model.elasticity(price) == pytest.approx((upper - lower) / (2 * step), abs=1e-9)
