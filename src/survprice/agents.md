@@ -38,6 +38,39 @@ fit R² with the estimate. An association in historical sales does not
 establish causation. If the fit fails, describe the input or identification
 problem. Never silently switch distributions or reduce the exposure threshold.
 
+## Compare models on the same observations
+
+Use `compare_distributions` to vary the distribution while holding binning,
+exposure and smoothing fixed. With no `distributions` argument, it tries all
+six families. Include each requested family in the report. Preserve failures
+as messages and missing estimates as JSON nulls. The two prices below are
+enough for the exponential rate. Estimating both Weibull parameters with a
+free intercept requires at least three eligible price bins.
+
+```pycon
+>>> from survprice import compare_distributions
+>>> from survprice.distributions import Exponential, Weibull
+>>> comparison = compare_distributions(
+...     data.iloc[:2],
+...     price="p",
+...     quantity="q",
+...     exposure="days",
+...     distributions=[Exponential(), Weibull()],
+... )
+>>> table = comparison.summary(price=20).reset_index()
+>>> rows = json.loads(table.to_json(orient="records"))
+>>> [(row["distribution"], row["elasticity"] is None) for row in rows]
+[('exponential', False), ('weibull', True)]
+>>> rows[1]["error"]
+'Need at least 3 eligible bins for this fit.'
+
+```
+
+Use `comparison.results["exponential"]` for the individual fit and its
+diagnostics. `comparison.elasticity(price)` returns a mapping for successful
+families only. Report how estimates vary across plausible models. Avoid
+selecting a winner from in-sample R² alone.
+
 ## Check the inputs for a known model
 
 Ask for the model, its parameters and the price unit if any are missing.

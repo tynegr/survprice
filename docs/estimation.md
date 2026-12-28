@@ -110,3 +110,70 @@ Sign consistency is the share of adjacent eligible pairs with falling demand.
 Use `result.summary()` for a JSON-compatible record and `result.curve`
 to inspect individual bins. An empty isotonic column means smoothing was
 disabled. Excluded bins have no isotonic estimate.
+
+## Compare distributions on one history
+
+Fit several families to the same observations to check how much the
+elasticity estimate depends on the assumed shape. For example, these
+synthetic totals cover two days at each of seven prices.
+
+```pycon
+>>> from survprice import compare_distributions
+>>> history = pd.DataFrame(
+...     {
+...         "price": [40, 60, 80, 100, 120, 140, 160],
+...         "units": [190, 176, 146, 100, 54, 24, 10],
+...         "days": [2] * 7,
+...     }
+... )
+>>> comparison = compare_distributions(history, price="price", quantity="units", exposure="days")
+>>> table = comparison.summary(price=100)
+>>> table.index.tolist()
+['uniform', 'exponential', 'pareto', 'logistic', 'weibull', 'log_logistic']
+>>> table.loc[["weibull", "log_logistic"], ["fit_r2", "elasticity"]].round(3).values.tolist()
+[[0.998, -2.29], [0.999, -2.809]]
+>>> comparison.results["weibull"].price_range
+(40.0, 160.0)
+
+```
+
+At 100 both curves fit the historical log demand closely. Their elasticities
+differ by about 0.52 because the two families imply different local slopes.
+The table keeps the requested order. Training R² measures in-sample agreement
+and does not establish which curve predicts a future price change best.
+
+`compare_distributions` accepts the same column names as `PriceSurvival.fit`
+and the same `binning`, `n_bins`, `min_exposure` and `monotonic` options as
+the estimator. It constructs one set of bins, eligibility flags, exposure
+weights and log targets. Each family estimates its own free intercept and
+parameters using the objective above. The `n_free_params` column counts
+estimated distribution parameters only. It excludes the intercept, fixed
+values and the Pareto minimum.
+
+Pass a nonempty sequence of distribution instances to limit the comparison.
+Each family can appear once. Access individual fits through `results` and
+evaluate several prices at once with `elasticity`.
+
+```pycon
+>>> from survprice.distributions import Exponential, Weibull
+>>> pair = compare_distributions(
+...     history,
+...     price="price",
+...     quantity="units",
+...     exposure="days",
+...     distributions=[Exponential(), Weibull(shape=1)],
+... )
+>>> import numpy as np
+>>> estimates = pair.elasticity([80, 100, 120])
+>>> np.testing.assert_allclose(estimates["exponential"], estimates["weibull"], rtol=1e-6)
+
+```
+
+A failed fit remains in the summary with its reason in `error`. The
+`errors` mapping contains those reasons by family. Only successful fits
+appear in `results` and `elasticity`. Invalid shared inputs or a comparison
+with no successful fit raise an exception. Price evaluation follows the
+same domain and extrapolation rules as a single fit. For example, requesting
+elasticity at or above a fitted uniform cutoff raises `ValueError`.
+Use `summary()` without a price to inspect the fits independently of a
+particular scenario.

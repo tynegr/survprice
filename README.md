@@ -6,9 +6,9 @@ and compare two prices.
 
 ## Estimate elasticity from historical sales
 
-This checkout targets `0.1.0a3`. Run the examples with `uv run python` from
-the repository. Each row below contains total units sold while a price was
-available for a given number of days.
+Run the examples with `uv run python` from this checkout. Each row below
+contains total units sold while a price was available for a given number
+of days.
 
 ```pycon
 >>> import pandas as pd
@@ -46,6 +46,37 @@ or supply a value to hold it fixed. For example,
 `PriceSurvival(distribution=Weibull(shape=1.5))` estimates only the scale.
 See the [estimation guide](docs/estimation.md) for grouping, weighted
 isotonic regression, the log-scale fit and model limitations.
+
+## Compare distribution assumptions
+
+How sensitive is the estimate to the shape of the demand curve?
+`compare_distributions` prepares the data once and fits all six families
+by default. Use `distributions` to choose a subset. This example reuses
+the sales table above.
+
+```pycon
+>>> from survprice import compare_distributions
+>>> from survprice.distributions import Exponential, Pareto
+>>> comparison = compare_distributions(
+...     data,
+...     price="price",
+...     quantity="sales",
+...     exposure="days",
+...     distributions=[Exponential(), Pareto()],
+... )
+>>> table = comparison.summary(price=110)
+>>> table["elasticity"].round(2).to_dict()
+{'exponential': -4.35, 'pareto': -4.54}
+>>> comparison.results["pareto"].price_range
+(100.0, 130.0)
+
+```
+
+The table includes each model's parameter values, number of free parameters,
+weighted log-scale R² and any fitting error. Read `comparison.errors` before
+reporting `comparison.elasticity([110, 120])`, which returns estimates for
+successful fits only. See [the six-model example](docs/estimation.md#compare-distributions-on-one-history)
+for two curves with similar fit quality and different local elasticities.
 
 ## Compare two prices with a known rate
 

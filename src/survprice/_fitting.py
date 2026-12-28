@@ -66,13 +66,20 @@ def _nonlinear(
     return candidate(fit.x)
 
 
+def free_parameters(family: Family) -> list[str]:
+    """The Pareto minimum stays fixed even when inferred from the lowest price."""
+    return [
+        name for name, value in asdict(family).items() if value is None and name != "minimum"
+    ]
+
+
 def fit_curve(family: Family, prices: Array, y: Array, exposure: Array) -> tuple[Family, float]:
     """Estimate omitted parameters and the weighted R² on the log scale."""
     if isinstance(family, Pareto) and family.minimum is None:
         family = replace(family, minimum=float(prices[0]))
     if isinstance(family, Uniform) and family.upper is not None and family.upper <= prices[-1]:
         raise ValueError("upper must exceed all eligible bin prices.")
-    free = [name for name, value in asdict(family).items() if value is None]
+    free = free_parameters(family)
     if len(prices) <= len(free):
         raise ValueError(f"Need at least {len(free) + 1} eligible bins for this fit.")
     if np.ptp(y) == 0:
