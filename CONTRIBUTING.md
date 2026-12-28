@@ -15,7 +15,7 @@ uv run ty check
 uv run pytest --cov
 uv run --group docs mkdocs build --strict
 uv build
-uv run --isolated --no-project --with dist/*.whl python -I -c "import survprice"
+uv run --isolated --no-project --with dist/*.whl python -I -m doctest README.md docs/agents.md
 ```
 
 ## Changes
