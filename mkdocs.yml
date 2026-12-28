@@ -1,0 +1,6 @@
+site_name: SurvPrice
+theme:
+  name: material
+nav:
+  - Overview: index.md
+  - Guide for AI agents: agents.md
