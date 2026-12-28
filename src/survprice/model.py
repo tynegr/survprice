@@ -8,7 +8,7 @@ import pandas as pd
 from ._empirical import FLOOR, Binning, empirical_curve, observations
 from ._fitting import Family, fit_curve
 from .distributions import Exponential, Uniform
-from .distributions._base import positive, required
+from .distributions._base import Array, positive, required
 from .result import Diagnostics, PriceSurvivalResult
 
 
@@ -78,6 +78,17 @@ class PriceSurvival:
         PriceSurvivalResult
             Relative survival, fitted parameters, per-bin values and diagnostics.
         """
+        prepared = self._prepare(data, price, quantity, time, exposure)
+        return prepared.fit(self.distribution)
+
+    def _prepare(
+        self,
+        data: pd.DataFrame,
+        price: str,
+        quantity: str,
+        time: str | None,
+        exposure: str | None,
+    ) -> "_PreparedCurve":
         rows = observations(data, price, quantity, time, exposure)
         curve = empirical_curve(
             rows,
@@ -91,11 +102,32 @@ class PriceSurvival:
         prices = eligible["price"].to_numpy()
         target = "isotonic_survival" if self.monotonic else "empirical_survival"
         y = np.log(np.maximum(eligible[target].to_numpy(), FLOOR))
-        with np.errstate(over="raise", invalid="raise", divide="raise"):
-            fitted, r2 = fit_curve(
-                self.distribution, prices, y, eligible["exposure"].to_numpy()
-            )
+        return _PreparedCurve(
+            curve=curve,
+            prices=prices,
+            log_target=y,
+            exposure=eligible["exposure"].to_numpy(),
+            n_observations=len(rows),
+            n_unique_prices=int(rows["price"].round(2).nunique()),
+        )
 
+
+@dataclass(frozen=True)
+class _PreparedCurve:
+    """Shared observations and log-scale target for one or more fits."""
+
+    curve: pd.DataFrame
+    prices: Array
+    log_target: Array
+    exposure: Array
+    n_observations: int
+    n_unique_prices: int
+
+    def fit(self, family: Family) -> PriceSurvivalResult:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            fitted, r2 = fit_curve(family, self.prices, self.log_target, self.exposure)
+
+        curve = self.curve.copy()
         all_prices = curve["price"].to_numpy()
         reference = float(all_prices[0])
         curve["fitted_survival"] = fitted.demand_ratio(reference, all_prices)
@@ -105,12 +137,12 @@ class PriceSurvival:
         curve["elasticity"] = np.nan
         curve.loc[supported, "elasticity"] = fitted.elasticity(all_prices[supported])
 
-        changes = np.diff(eligible["empirical_survival"].to_numpy())
-        low, high = float(prices[0]), float(prices[-1])
+        low, high = float(self.prices[0]), float(self.prices[-1])
+        changes = np.diff(curve.loc[curve["is_valid"], "empirical_survival"].to_numpy())
         diagnostics = Diagnostics(
-            n_observations=len(rows),
-            n_unique_prices=int(rows["price"].round(2).nunique()),
-            n_valid_bins=len(eligible),
+            n_observations=self.n_observations,
+            n_unique_prices=self.n_unique_prices,
+            n_valid_bins=len(self.prices),
             price_span=high / low - 1 if low else None,
             monotonicity=float(1 - np.maximum(changes, 0).sum() / np.abs(changes).sum()),
             sign_consistency=float(np.mean(changes < 0)),

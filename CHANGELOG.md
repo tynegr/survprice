@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Compare distributions on the same sales history with `compare_distributions`.
+  Inspect each fit, compare point elasticities at one or more prices, and
+  see which families could not be estimated and why.
 - Fit all six distributions to historical sales through `PriceSurvival.fit`.
   Omit parameters to estimate them and supply values to hold them fixed.
 - Add price binning, exposure normalization, weighted isotonic regression
