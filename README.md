@@ -4,8 +4,8 @@ SurvPrice is a Python library for analysts and AI agents exploring how demand
 changes with price. It uses survival functions to compute price elasticity
 and compare two prices.
 
-**Alpha scope.** Supply the rate of an exponential model. Estimating a rate
-from sales history is planned for a later release.
+**Alpha scope.** Choose a distribution and supply its parameters. Fitting
+models to sales history is planned for a later release.
 
 ## Compare two prices
 
@@ -26,6 +26,34 @@ At the supplied rate, raising the price from 100 to 110 implies about 9.52%
 less demand. Elasticity describes the local response at 100. The ratio
 compares the two prices directly.
 
+## Choose a curve
+
+All six models expose `survival`, `log_survival`, `hazard`, `elasticity`,
+and `demand_ratio`. Import them from `survprice.distributions`.
+
+| Model | Assumption |
+| --- | --- |
+| `Uniform(upper)` | Demand falls linearly to zero at the upper price. |
+| `Exponential(rate)` | Equal price increments reduce demand by the same fraction. |
+| `Pareto(shape, minimum)` | Elasticity is constant above a minimum price. |
+| `Logistic(location, scale)` | Demand drops fastest near a threshold price. |
+| `Weibull(shape, scale)` | The magnitude of elasticity follows a power of price. |
+| `LogLogistic(shape, scale)` | Elasticity approaches a finite lower bound. |
+
+Two models can agree on elasticity at today's price and disagree on the
+effect of a large change. Here both give −1 at 100. Doubling the price
+retains about 37% of demand in one model and 50% in the other.
+
+```pycon
+>>> from survprice.distributions import Exponential, Pareto
+>>> curves = [Exponential(rate=0.01), Pareto(shape=1, minimum=50)]
+>>> [m.elasticity(100) for m in curves]
+[-1.0, -1.0]
+>>> [round(float(m.demand_ratio(100, 200)), 4) for m in curves]
+[0.3679, 0.5]
+
+```
+
 ## For AI agents
 
 The installed package includes a guide with a tested JSON example, unit checks,
@@ -43,8 +71,8 @@ Read it offline from any Python session.
 
 ```
 
-The source archive includes `docs/exponential.md` and
-`CONTRIBUTING.md`. MIT licensed.
+The source archive includes the formulas and boundary conventions in
+`docs/distributions.md`. MIT licensed.
 
 ## Author
 

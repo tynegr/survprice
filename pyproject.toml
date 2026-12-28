@@ -1,6 +1,6 @@
 [project]
 name = "survprice"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "Price elasticity through survival analysis for analysts and AI agents"
 authors = [{ name = "Egor Tishchenko" }]
 readme = "README.md"
@@ -45,4 +45,4 @@ show_missing = true
 fail_under = 95
 
 [tool.uv.build-backend]
-source-include = ["docs/exponential.md", "CONTRIBUTING.md", "CHANGELOG.md"]
+source-include = ["docs/exponential.md", "docs/distributions.md", "CONTRIBUTING.md", "CHANGELOG.md"]
