@@ -40,6 +40,8 @@ result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="da
 
 At 110 the estimated local elasticity is −4.35. A move from 110 to 120
 leaves about 67.35% of demand under this fitted exponential model.
+The [step-by-step derivation](docs/mathematics.md) explains why the model
+predicts a drop even though both prices have the same smoothed demand.
 These synthetic observations illustrate the method. Historical price
 differences alone cannot establish a causal effect.
 
