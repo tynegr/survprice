@@ -30,4 +30,6 @@ jobs:
       - if: matrix.python == '3.13'
         run: uv run --locked --group docs mkdocs build --strict
       - run: uv build
-      - run: uv run --isolated --no-project --with dist/*.whl python -I -m doctest README.md src/survprice/agents.md
+      - run: >-
+          uv run --isolated --no-project --with dist/*.whl python -I -m doctest
+          README.md src/survprice/agents.md docs/distributions.md

@@ -15,7 +15,8 @@ uv run ty check
 uv run pytest --cov
 uv run --group docs mkdocs build --strict
 uv build
-uv run --isolated --no-project --with dist/*.whl python -I -m doctest README.md src/survprice/agents.md
+uv run --isolated --no-project --with "dist/survprice-$(uv version --short)-py3-none-any.whl" \
+    python -I -m doctest README.md src/survprice/agents.md docs/distributions.md
 ```
 
 ## Changes

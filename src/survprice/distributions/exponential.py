@@ -1,32 +1,14 @@
 """Exponential price response with a constant hazard."""
 
 from dataclasses import dataclass
-from math import isfinite
-from numbers import Real
 
 import numpy as np
-from numpy.typing import ArrayLike, NDArray
 
-_Result = float | NDArray[np.float64]
-
-
-def _prices(value: ArrayLike, name: str = "price") -> NDArray[np.float64]:
-    raw = np.asarray(value)
-    if raw.dtype.kind not in "iuf":
-        raise ValueError(f"{name} must contain real numbers.")
-    prices = raw.astype(np.float64, copy=False)
-    if not np.all(np.isfinite(prices)) or np.any(prices < 0):
-        raise ValueError(f"{name} must contain finite, nonnegative prices.")
-    return prices
-
-
-def _result(value: ArrayLike) -> _Result:
-    array = np.asarray(value, dtype=np.float64)
-    return float(array) if array.ndim == 0 else array
+from ._base import Array, Distribution, positive
 
 
 @dataclass(frozen=True)
-class Exponential:
+class Exponential(Distribution):
     """Evaluate exponential demand given a known rate.
 
     Parameters
@@ -49,36 +31,13 @@ class Exponential:
     rate: float
 
     def __post_init__(self) -> None:
-        if (
-            isinstance(self.rate, (bool, np.bool_))
-            or not isinstance(self.rate, Real)
-            or not isfinite(self.rate)
-            or self.rate <= 0
-        ):
-            raise ValueError("rate must be finite and positive.")
-        object.__setattr__(self, "rate", float(self.rate))
+        object.__setattr__(self, "rate", positive(self.rate, "rate"))
 
-    def log_survival(self, price: ArrayLike) -> _Result:
-        """Return log survival, including in the tail where survival rounds to zero."""
-        with np.errstate(over="raise"):
-            return _result(-self.rate * _prices(price))
+    def _log_survival(self, price: Array) -> Array:
+        return -self.rate * price
 
-    def survival(self, price: ArrayLike) -> _Result:
-        """Return the probability of willingness to pay at least the given price."""
-        with np.errstate(under="ignore"):
-            return _result(np.exp(self.log_survival(price)))
+    def _hazard(self, price: Array) -> Array:
+        return np.full_like(price, self.rate)
 
-    def hazard(self, price: ArrayLike) -> _Result:
-        """Return the constant hazard in reciprocal price units."""
-        return _result(np.full_like(_prices(price), self.rate))
-
-    def elasticity(self, price: ArrayLike) -> _Result:
-        """Return point elasticity, equal to log survival for this distribution."""
-        return self.log_survival(price)
-
-    def demand_ratio(self, from_price: ArrayLike, to_price: ArrayLike) -> _Result:
-        """Return demand at the proposed price divided by demand at the original price."""
-        start = _prices(from_price, "from_price")
-        end = _prices(to_price, "to_price")
-        with np.errstate(over="raise", under="ignore"):
-            return _result(np.exp(self.rate * (start - end)))
+    def _log_ratio(self, start: Array, end: Array) -> Array:
+        return self.rate * (start - end)

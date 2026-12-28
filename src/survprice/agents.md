@@ -1,14 +1,26 @@
 # Using SurvPrice from an AI agent
 
-Use `survprice.distributions.Exponential` when you have a known rate and need
-to compare two prices. The alpha evaluates a model supplied by the caller.
-It cannot estimate the rate from sales history or recommend an optimal price.
+Use `survprice.distributions` to compare prices under a specified model.
+This alpha cannot fit a curve to sales history or recommend an optimal price.
 
 ## Check the inputs
 
-Require a positive finite rate, two finite nonnegative prices, and a common
-price unit. A rate per dollar must be divided by 100 for prices in cents.
-If the rate or units are missing, ask for them. Never substitute example values.
+Ask for the model, its parameters and the price unit if any are missing.
+Never substitute example values. Both prices must be finite and nonnegative.
+All parameters must be finite and positive except `location`, which can be
+any finite real number.
+
+| Constructor | Boundary or interpretation |
+| --- | --- |
+| `Uniform(upper)` | At or above `upper`, demand is zero. Only the destination can be there for a ratio. |
+| `Exponential(rate)` | Hazard is constant at `rate`. |
+| `Pareto(shape, minimum)` | Elasticity is zero below `minimum` and `-shape` at or above it. |
+| `Logistic(location, scale)` | Survival is 0.5 at `location` when it is a valid price. |
+| `Weibull(shape, scale)` | At shape one, equivalent to `Exponential(rate=1/scale)`. |
+| `LogLogistic(shape, scale)` | Survival is 0.5 at `scale`. Elasticity approaches `-shape`. |
+
+When converting dollars to cents, multiply prices, `upper`, `minimum`,
+`location`, and `scale` by 100. Divide `rate` by 100 and keep `shape` unchanged.
 
 ## Return a machine-readable result
 
@@ -45,6 +57,9 @@ This JSON is an example of a caller-defined report. For arrays, use
   alone cannot establish causation or predict the absolute number of sales.
 - Use `elasticity(price)` for a local percentage response and
   `demand_ratio(from_price, to_price)` for a finite price change.
+- Check for infinities before encoding JSON. For `Uniform`, log survival is
+  −∞ at and above the cutoff. For `Weibull` and `LogLogistic`, hazard at zero
+  is +∞ when shape is below one. Report the boundary explicitly.
 - On `ValueError`, check units, input domains, and array shapes. On
   `FloatingPointError`, report the numerical limit. Never replace a failed
   calculation with zero or a made-up rate.
