@@ -35,13 +35,95 @@ demand, survival
 ([80.0, 25.0, 40.0, 20.0], [1.0, 0.425, 0.425, 0.25])
 ```
 
-The two middle prices violate the decreasing order. Their pooled demand
-is (100 + 240) / (4 + 6) = 34 per day. Relative to the maximum of 80 per
-day, both now have survival 0.425.
+## Why use an isotonic curve?
 
-The fitted exponential curve still predicts a 32.65% drop from 110 to 120.
-The [mathematical derivation](mathematics.md) shows how all four prices
-contribute to that prediction.
+Anyone willing to pay 120 would also pay 110. With the same audience and
+a stable [distribution of willingness to pay](mathematics.md#what-sales-can-tell-us),
+expected demand can stay flat or fall as price rises. Observed sales can
+still rise, as they do here from 25 to 40 units per day.
+
+The [three curves on the plot](plotting.md) show how that assumption
+affects the estimate.
+
+- **Empirical** shows observed sales per day relative to their maximum.
+- **Isotonic** gives the closest nonincreasing sequence, weighting squared
+  errors by exposure. It allows flat stretches and imposes no particular
+  distribution. Here it pools the two middle prices at
+  (100 + 240) / (4 + 6) = 34 units per day, or 34 / 80 = 0.425.
+- **Fitted** uses one distribution across the price range. The exponential
+  model [predicts a 32.65% drop](mathematics.md) from 110 to 120 because
+  all four prices contribute to its rate.
+
+The fitted model already enforces nonincreasing demand. The optional
+isotonic step changes **the values the model fits**. By default
+SurvPrice pools increases before taking logs. With `monotonic=False` it
+fits the same model directly to the log of empirical relative demand.
+
+### What if sales rise with price?
+
+Suppose each price was available for three days. All values below are
+units per day, so the four prices carry equal weight.
+
+| Sales pattern | At 100 | At 110 | At 120 | At 130 |
+| --- | ---: | ---: | ---: | ---: |
+| Steady rise, observed | 20 | 30 | 40 | 50 |
+| Steady rise, isotonic | 35 | 35 | 35 | 35 |
+| Rise then drop, observed | 20 | 40 | 60 | 30 |
+| Rise then drop, isotonic | 40 | 40 | 40 | 30 |
+
+**Steady rise.** Pooling all four prices gives their mean of 35. A flat
+curve provides no evidence of a decline. The default exponential fit
+raises `ValueError`. Fitting the rising observations directly also fails.
+
+**Rise then drop.** The first three prices pool at 40, leaving a drop to
+30 at the last price. The exponential fit now gives an elasticity of
+−0.95 at 110. Without pooling, the overall slope of log sales is positive,
+so the model cannot estimate a decreasing curve.
+
+```python
+import pandas as pd
+
+from survprice import PriceSurvival
+
+
+def elasticity_at_110(daily_sales, monotonic):
+    sales = pd.DataFrame(
+        {
+            "price": [100, 110, 120, 130],
+            "units": [3 * daily for daily in daily_sales],
+            "days": [3] * 4,
+        }
+    )
+    model = PriceSurvival(monotonic=monotonic)
+    try:
+        result = model.fit(sales, price="price", quantity="units", exposure="days")
+    except ValueError as error:
+        return str(error)
+    return round(result.elasticity(110), 2)
+
+
+rise = [20, 30, 40, 50]
+drop = [20, 40, 60, 30]
+{
+    "rise, pooled": elasticity_at_110(rise, monotonic=True),
+    "rise, raw": elasticity_at_110(rise, monotonic=False),
+    "drop, pooled": elasticity_at_110(drop, monotonic=True),
+    "drop, raw": elasticity_at_110(drop, monotonic=False),
+}
+```
+
+```text
+{'rise, pooled': 'Flat demand after smoothing cannot identify a decreasing '
+                 'curve.',
+ 'rise, raw': 'The observed slope does not identify a decreasing curve.',
+ 'drop, pooled': -0.95,
+ 'drop, raw': 'The observed slope does not identify a decreasing curve.'}
+```
+
+In the second example, the entire decline in the pooled data comes from
+the last price. Before relying on −0.95 at 110, check whether traffic,
+promotions or availability differed across prices. Pooling cannot separate
+those effects from the effect of price.
 
 ## From sales to a relative curve
 
