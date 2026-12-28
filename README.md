@@ -6,28 +6,36 @@ and compare two prices.
 
 ## Estimate elasticity from historical sales
 
-Run the examples with `uv run python` from this checkout. Each row below
-contains total units sold while a price was available for a given number
-of days.
+Paste any Python block into a fresh notebook cell with SurvPrice installed.
+The output appears below the code. Each row in this example records units
+sold and the number of days the price was available.
 
-```pycon
->>> import pandas as pd
->>> from survprice import PriceSurvival
->>> data = pd.DataFrame(
-...     {
-...         "price": [100, 110, 120, 130],
-...         "sales": [240, 100, 240, 60],
-...         "days": [3, 4, 6, 3],
-...     }
-... )
->>> result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="days")
->>> round(result.elasticity(110), 2)
--4.35
->>> round(result.demand_ratio(110, 120), 4)
-0.6735
->>> result.curve["isotonic_survival"].round(3).tolist()
-[1.0, 0.425, 0.425, 0.25]
+```python
+import pandas as pd
 
+from survprice import PriceSurvival
+
+data = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130],
+        "sales": [240, 100, 240, 60],
+        "days": [3, 4, 6, 3],
+    }
+)
+
+result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="days")
+
+{
+    "elasticity": round(result.elasticity(110), 2),
+    "demand_ratio": round(result.demand_ratio(110, 120), 4),
+    "isotonic_survival": result.curve["isotonic_survival"].round(3).tolist(),
+}
+```
+
+```text
+{'elasticity': -4.35,
+ 'demand_ratio': 0.6735,
+ 'isotonic_survival': [1.0, 0.425, 0.425, 0.25]}
 ```
 
 At 110 the estimated local elasticity is −4.35. A move from 110 to 120
@@ -51,25 +59,39 @@ isotonic regression, the log-scale fit and model limitations.
 
 How sensitive is the estimate to the shape of the demand curve?
 `compare_distributions` prepares the data once and fits all six families
-by default. Use `distributions` to choose a subset. This example reuses
-the sales table above.
+by default. Use `distributions` to choose a subset. Here we compare
+elasticities at 110 and inspect the price range used to fit Pareto.
 
-```pycon
->>> from survprice import compare_distributions
->>> from survprice.distributions import Exponential, Pareto
->>> comparison = compare_distributions(
-...     data,
-...     price="price",
-...     quantity="sales",
-...     exposure="days",
-...     distributions=[Exponential(), Pareto()],
-... )
->>> table = comparison.summary(price=110)
->>> table["elasticity"].round(2).to_dict()
-{'exponential': -4.35, 'pareto': -4.54}
->>> comparison.results["pareto"].price_range
-(100.0, 130.0)
+```python
+import pandas as pd
 
+from survprice import compare_distributions
+from survprice.distributions import Exponential, Pareto
+
+data = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130],
+        "sales": [240, 100, 240, 60],
+        "days": [3, 4, 6, 3],
+    }
+)
+
+comparison = compare_distributions(
+    data,
+    price="price",
+    quantity="sales",
+    exposure="days",
+    distributions=[Exponential(), Pareto()],
+)
+table = comparison.summary(price=110)
+elasticities = table["elasticity"].round(2).to_dict()
+price_range = comparison.results["pareto"].price_range
+
+elasticities, price_range
+```
+
+```text
+({'exponential': -4.35, 'pareto': -4.54}, (100.0, 130.0))
 ```
 
 The table includes each model's parameter values, number of free parameters,
@@ -86,13 +108,29 @@ the isotonic steps, the fitted curve, elasticity, hazard and exposure together.
 Use `comparison.plot()` to see how the choice of distribution affects elasticity.
 
 ```python
-figure = result.plot()
-figure.savefig("price-response.pdf")
-comparison.plot().savefig("comparison.png", dpi=180)
+# Requires survprice[plot]
+import pandas as pd
+
+from survprice import compare_distributions
+
+data = pd.DataFrame(
+    {
+        "price": [40, 55, 70, 85, 100, 115, 130, 145, 160],
+        "days": [4, 8, 6, 9, 7, 5, 8, 6, 3],
+        "units": [376, 640, 516, 621, 385, 215, 264, 144, 54],
+    }
+)
+
+comparison = compare_distributions(
+    data, price="price", quantity="units", exposure="days", binning="exact"
+)
+figure = comparison.plot()
+assert len(figure.axes) == 2
 ```
 
-The [plotting guide](docs/plotting.md) reproduces the six-model comparison
-below and shows how to draw individual panels on your own Matplotlib axes.
+Use `figure.savefig("comparison.png", dpi=180)` to export the chart. The
+[plotting guide](docs/plotting.md) also covers PDF export and drawing
+individual panels on existing Matplotlib axes.
 
 ![Survival and point elasticity for six fitted distributions](docs/images/distribution-comparison.png)
 
@@ -101,14 +139,18 @@ below and shows how to draw individual panels on your own Matplotlib axes.
 A fully specified distribution works on its own. The rate below is
 illustrative and measured per unit of price.
 
-```pycon
->>> from survprice.distributions import Exponential
->>> model = Exponential(rate=0.01)
->>> model.elasticity(100)
--1.0
->>> round(float(model.demand_ratio(from_price=100, to_price=110)), 4)
-0.9048
+```python
+from survprice.distributions import Exponential
 
+model = Exponential(rate=0.01)
+elasticity = model.elasticity(100)
+ratio = model.demand_ratio(from_price=100, to_price=110)
+
+elasticity, round(ratio, 4)
+```
+
+```text
+(-1.0, 0.9048)
 ```
 
 At the supplied rate, raising the price from 100 to 110 implies about 9.52%
@@ -133,14 +175,18 @@ Two models can agree on elasticity at today's price and disagree on the
 effect of a large change. Here both give −1 at 100. Doubling the price
 retains about 37% of demand in one model and 50% in the other.
 
-```pycon
->>> from survprice.distributions import Exponential, Pareto
->>> curves = [Exponential(rate=0.01), Pareto(shape=1, minimum=50)]
->>> [m.elasticity(100) for m in curves]
-[-1.0, -1.0]
->>> [round(float(m.demand_ratio(100, 200)), 4) for m in curves]
-[0.3679, 0.5]
+```python
+from survprice.distributions import Exponential, Pareto
 
+models = [Exponential(rate=0.01), Pareto(shape=1, minimum=50)]
+elasticities = [model.elasticity(100) for model in models]
+ratios = [round(model.demand_ratio(100, 200), 4) for model in models]
+
+elasticities, ratios
+```
+
+```text
+([-1.0, -1.0], [0.3679, 0.5])
 ```
 
 ## For AI agents
@@ -152,12 +198,15 @@ network access, prompts, or a plotting backend.
 
 Read it offline from any Python session.
 
-```pycon
->>> from importlib.resources import files
->>> guide = files("survprice").joinpath("agents.md").read_text(encoding="utf-8")
->>> guide.splitlines()[0]
-'# Using SurvPrice from an AI agent'
+```python
+from importlib.resources import files
 
+guide = files("survprice").joinpath("agents.md").read_text(encoding="utf-8")
+guide.splitlines()[0]
+```
+
+```text
+# Using SurvPrice from an AI agent
 ```
 
 The source archive includes the formulas and boundary conventions in

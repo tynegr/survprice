@@ -11,17 +11,23 @@ duration or count, such as days available. Alternatively pass `time="week"`
 to count distinct periods in each price bin. With neither column, every
 row has unit exposure. Confirm that assumption before using it.
 
-```pycon
->>> import json
->>> import pandas as pd
->>> from survprice import PriceSurvival
->>> data = pd.DataFrame({"p": [10, 20, 30], "q": [80, 60, 20], "days": [2, 3, 2]})
->>> fit = PriceSurvival().fit(data, price="p", quantity="q", exposure="days")
->>> record = fit.summary()
->>> record["elasticity_at_20"] = round(fit.elasticity(20), 4)
->>> json.loads(json.dumps(record, allow_nan=False))["elasticity_at_20"]
--1.3863
+```python
+import json
 
+import pandas as pd
+
+from survprice import PriceSurvival
+
+data = pd.DataFrame({"p": [10, 20, 30], "q": [80, 60, 20], "days": [2, 3, 2]})
+fit = PriceSurvival().fit(data, price="p", quantity="q", exposure="days")
+
+record = fit.summary()
+record["elasticity_at_20"] = round(fit.elasticity(20), 4)
+json.loads(json.dumps(record, allow_nan=False))["elasticity_at_20"]
+```
+
+```text
+-1.3863
 ```
 
 The default model estimates an exponential rate. Pass, for example,
@@ -47,23 +53,31 @@ as messages and missing estimates as JSON nulls. The two prices below are
 enough for the exponential rate. Estimating both Weibull parameters with a
 free intercept requires at least three eligible price bins.
 
-```pycon
->>> from survprice import compare_distributions
->>> from survprice.distributions import Exponential, Weibull
->>> comparison = compare_distributions(
-...     data.iloc[:2],
-...     price="p",
-...     quantity="q",
-...     exposure="days",
-...     distributions=[Exponential(), Weibull()],
-... )
->>> table = comparison.summary(price=20).reset_index()
->>> rows = json.loads(table.to_json(orient="records"))
->>> [(row["distribution"], row["elasticity"] is None) for row in rows]
-[('exponential', False), ('weibull', True)]
->>> rows[1]["error"]
-'Need at least 3 eligible bins for this fit.'
+```python
+import json
 
+import pandas as pd
+
+from survprice import compare_distributions
+from survprice.distributions import Exponential, Weibull
+
+data = pd.DataFrame({"p": [10, 20], "q": [80, 60], "days": [2, 3]})
+comparison = compare_distributions(
+    data,
+    price="p",
+    quantity="q",
+    exposure="days",
+    distributions=[Exponential(), Weibull()],
+)
+table = comparison.summary(price=20).reset_index()
+rows = json.loads(table.to_json(orient="records"))
+
+[(row["distribution"], row["elasticity"] is None, row["error"]) for row in rows]
+```
+
+```text
+[('exponential', False, None),
+ ('weibull', True, 'Need at least 3 eligible bins for this fit.')]
 ```
 
 Use `comparison.results["exponential"]` for the individual fit and its
@@ -107,25 +121,38 @@ When converting dollars to cents, multiply prices, `upper`, `minimum`,
 For a change from 100 to 110 USD at a supplied rate of 0.01 per USD, keep the
 inputs beside the result. The following example runs offline after installation.
 
-```pycon
->>> import json
->>> from survprice.distributions import Exponential
->>> model = Exponential(rate=0.01)
->>> start, end = 100, 110
->>> ratio = float(model.demand_ratio(from_price=start, to_price=end))
->>> report = {
-...     "model": "exponential",
-...     "price_unit": "USD",
-...     "rate_per_unit": model.rate,
-...     "from_price": start,
-...     "to_price": end,
-...     "elasticity_at_start": model.elasticity(start),
-...     "demand_ratio": round(ratio, 6),
-...     "demand_change_pct": round(100 * (ratio - 1), 2),
-... }
->>> json.dumps(report, allow_nan=False)
-'{"model": "exponential", "price_unit": "USD", "rate_per_unit": 0.01, "from_price": 100, "to_price": 110, "elasticity_at_start": -1.0, "demand_ratio": 0.904837, "demand_change_pct": -9.52}'
+```python
+import json
 
+from survprice.distributions import Exponential
+
+model = Exponential(rate=0.01)
+start, end = 100, 110
+ratio = float(model.demand_ratio(from_price=start, to_price=end))
+report = {
+    "model": "exponential",
+    "price_unit": "USD",
+    "rate_per_unit": model.rate,
+    "from_price": start,
+    "to_price": end,
+    "elasticity_at_start": model.elasticity(start),
+    "demand_ratio": round(ratio, 6),
+    "demand_change_pct": round(100 * (ratio - 1), 2),
+}
+json.dumps(report, allow_nan=False, indent=2)
+```
+
+```text
+{
+  "model": "exponential",
+  "price_unit": "USD",
+  "rate_per_unit": 0.01,
+  "from_price": 100,
+  "to_price": 110,
+  "elasticity_at_start": -1.0,
+  "demand_ratio": 0.904837,
+  "demand_change_pct": -9.52
+}
 ```
 
 This JSON is an example of a caller-defined report. For arrays, use

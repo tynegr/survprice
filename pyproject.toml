@@ -54,6 +54,7 @@ fail_under = 95
 
 [tool.uv.build-backend]
 source-include = [
+    "scripts/check_examples.py",
     "docs/exponential.md",
     "docs/distributions.md",
     "docs/estimation.md",

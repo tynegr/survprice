@@ -36,16 +36,16 @@ jobs:
         run: test "$(uv version --short)" = "$REQUESTED_VERSION"
       - run: uv build
       - name: Run examples with the installed wheel and its bundled guide
-        run: |
-          uv run --isolated --no-project --with dist/*.whl python -I - <<'PY'
-          import doctest
-          from importlib.resources import files
-          guide = files("survprice").joinpath("agents.md")
-          for path in ["README.md", str(guide)]:
-              failed, tried = doctest.testfile(path, module_relative=False, encoding="utf-8")
-              if failed or not tried:
-                  raise SystemExit(f"Example check failed for {path}")
-          PY
+        run: >-
+          uv run --isolated --no-project --with dist/*.whl
+          python -I scripts/check_examples.py
+      - name: Run plotting examples against the wheel
+        env:
+          MPLBACKEND: Agg
+        run: >-
+          uv run --isolated --no-project
+          --with "dist/survprice-$(uv version --short)-py3-none-any.whl[plot]"
+          python -I scripts/check_examples.py --plot
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: distributions

@@ -6,22 +6,28 @@ zero sales when the product was available. A stockout provides no information
 about unmet demand. Promotions, changes in traffic and seasonal trends can
 confound the association between price and sales.
 
-```pycon
->>> import pandas as pd
->>> from survprice import PriceSurvival
->>> sales = pd.DataFrame(
-...     {
-...         "price": [100, 110, 120, 130],
-...         "units": [240, 100, 240, 60],
-...         "days": [3, 4, 6, 3],
-...     }
-... )
->>> result = PriceSurvival().fit(sales, price="price", quantity="units", exposure="days")
->>> result.curve["demand"].tolist()
-[80.0, 25.0, 40.0, 20.0]
->>> result.curve["isotonic_survival"].round(3).tolist()
-[1.0, 0.425, 0.425, 0.25]
+```python
+import pandas as pd
 
+from survprice import PriceSurvival
+
+sales = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130],
+        "units": [240, 100, 240, 60],
+        "days": [3, 4, 6, 3],
+    }
+)
+
+result = PriceSurvival().fit(sales, price="price", quantity="units", exposure="days")
+demand = result.curve["demand"].tolist()
+survival = result.curve["isotonic_survival"].round(3).tolist()
+
+demand, survival
+```
+
+```text
+([80.0, 25.0, 40.0, 20.0], [1.0, 0.425, 0.425, 0.25])
 ```
 
 The two middle prices violate the decreasing order. Their pooled demand
@@ -77,15 +83,35 @@ with at least two bins overall. A flat isotonic curve cannot identify
 a decreasing response. The fit raises an error when the data cannot
 support the requested estimate.
 
-```pycon
->>> from survprice.distributions import Weibull
->>> fixed = PriceSurvival(distribution=Weibull(shape=1)).fit(
-...     sales, price="price", quantity="units", exposure="days"
-... )
->>> import math
->>> math.isclose(fixed.params["scale"], 1 / result.params["rate"], rel_tol=1e-6)
-True
+A Weibull model with shape fixed at one should give the same response as
+the exponential model. Its scale equals the reciprocal of the fitted rate.
 
+```python
+import math
+
+import pandas as pd
+
+from survprice import PriceSurvival
+from survprice.distributions import Weibull
+
+sales = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130],
+        "units": [240, 100, 240, 60],
+        "days": [3, 4, 6, 3],
+    }
+)
+
+result = PriceSurvival().fit(sales, price="price", quantity="units", exposure="days")
+fixed = PriceSurvival(distribution=Weibull(shape=1)).fit(
+    sales, price="price", quantity="units", exposure="days"
+)
+
+math.isclose(fixed.params["scale"], 1 / result.params["rate"], rel_tol=1e-6)
+```
+
+```text
+True
 ```
 
 ## Reading a result
@@ -117,24 +143,41 @@ Fit several families to the same observations to check how much the
 elasticity estimate depends on the assumed shape. For example, these
 synthetic totals cover two days at each of seven prices.
 
-```pycon
->>> from survprice import compare_distributions
->>> history = pd.DataFrame(
-...     {
-...         "price": [40, 60, 80, 100, 120, 140, 160],
-...         "units": [190, 176, 146, 100, 54, 24, 10],
-...         "days": [2] * 7,
-...     }
-... )
->>> comparison = compare_distributions(history, price="price", quantity="units", exposure="days")
->>> table = comparison.summary(price=100)
->>> table.index.tolist()
-['uniform', 'exponential', 'pareto', 'logistic', 'weibull', 'log_logistic']
->>> table.loc[["weibull", "log_logistic"], ["fit_r2", "elasticity"]].round(3).values.tolist()
-[[0.998, -2.29], [0.999, -2.809]]
->>> comparison.results["weibull"].price_range
-(40.0, 160.0)
+```python
+import pandas as pd
 
+from survprice import compare_distributions
+
+history = pd.DataFrame(
+    {
+        "price": [40, 60, 80, 100, 120, 140, 160],
+        "units": [190, 176, 146, 100, 54, 24, 10],
+        "days": [2] * 7,
+    }
+)
+
+comparison = compare_distributions(history, price="price", quantity="units", exposure="days")
+table = comparison.summary(price=100)
+columns = ["fit_r2", "elasticity"]
+selected = table.loc[["weibull", "log_logistic"], columns]
+
+{
+    "families": table.index.tolist(),
+    "price_range": comparison.results["weibull"].price_range,
+    "estimates": selected.round(3).to_dict(orient="index"),
+}
+```
+
+```text
+{'families': ['uniform',
+              'exponential',
+              'pareto',
+              'logistic',
+              'weibull',
+              'log_logistic'],
+ 'price_range': (40.0, 160.0),
+ 'estimates': {'weibull': {'fit_r2': 0.998, 'elasticity': -2.29},
+               'log_logistic': {'fit_r2': 0.999, 'elasticity': -2.809}}}
 ```
 
 At 100 both curves fit the historical log demand closely. Their elasticities
@@ -152,21 +195,37 @@ values and the Pareto minimum.
 
 Pass a nonempty sequence of distribution instances to limit the comparison.
 Each family can appear once. Access individual fits through `results` and
-evaluate several prices at once with `elasticity`.
+evaluate several prices at once with `elasticity`. Here we check that the
+two equivalent models agree at all three prices.
 
-```pycon
->>> from survprice.distributions import Exponential, Weibull
->>> pair = compare_distributions(
-...     history,
-...     price="price",
-...     quantity="units",
-...     exposure="days",
-...     distributions=[Exponential(), Weibull(shape=1)],
-... )
->>> import numpy as np
->>> estimates = pair.elasticity([80, 100, 120])
->>> np.testing.assert_allclose(estimates["exponential"], estimates["weibull"], rtol=1e-6)
+```python
+import numpy as np
+import pandas as pd
 
+from survprice import compare_distributions
+from survprice.distributions import Exponential, Weibull
+
+history = pd.DataFrame(
+    {
+        "price": [40, 60, 80, 100, 120, 140, 160],
+        "units": [190, 176, 146, 100, 54, 24, 10],
+        "days": [2] * 7,
+    }
+)
+
+pair = compare_distributions(
+    history,
+    price="price",
+    quantity="units",
+    exposure="days",
+    distributions=[Exponential(), Weibull(shape=1)],
+)
+estimates = pair.elasticity([80, 100, 120])
+np.allclose(estimates["exponential"], estimates["weibull"], rtol=1e-6, atol=0)
+```
+
+```text
+True
 ```
 
 A failed fit remains in the summary with its reason in `error`. The

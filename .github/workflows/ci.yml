@@ -32,11 +32,12 @@ jobs:
       - if: matrix.python == '3.13'
         run: uv run --locked --group docs mkdocs build --strict
       - run: uv build
-      - run: >-
-          uv run --isolated --no-project --with dist/*.whl python -I -m doctest
-          README.md src/survprice/agents.md docs/distributions.md docs/estimation.md
+      - name: Run notebook examples against the wheel and bundled guide
+        run: >-
+          uv run --isolated --no-project --with dist/*.whl
+          python -I scripts/check_examples.py
       - name: Run plotting examples against the wheel
         run: >-
           uv run --isolated --no-project
           --with "dist/survprice-$(uv version --short)-py3-none-any.whl[plot]"
-          python -I -m doctest docs/plotting.md
+          python -I scripts/check_examples.py --plot

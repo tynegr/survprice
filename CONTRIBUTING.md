@@ -16,11 +16,25 @@ MPLBACKEND=Agg uv run pytest --cov
 uv run --group docs mkdocs build --strict
 uv build
 uv run --isolated --no-project --with "dist/survprice-$(uv version --short)-py3-none-any.whl" \
-    python -I -m doctest README.md src/survprice/agents.md docs/distributions.md docs/estimation.md
+    python -I scripts/check_examples.py
 MPLBACKEND=Agg uv run --isolated --no-project \
     --with "dist/survprice-$(uv version --short)-py3-none-any.whl[plot]" \
-    python -I -m doctest docs/plotting.md
+    python -I scripts/check_examples.py --plot
 ```
+
+## Notebook examples
+
+Write each example as a standalone `python` fence with its own imports and
+data. Put the expected result of its last expression in a separate `text`
+fence immediately below. Use plain text for strings and Python's
+`pprint.pformat(value, sort_dicts=False)` for other values.
+For a graphical example, include an
+assertion about the figure in the Python block. Outside `docs/plotting.md`,
+start plotting cells with `# Requires survprice[plot]`.
+
+The checks above run each block in a fresh namespace against the installed
+wheel, including its offline agent guide. Pytest still runs Python docstring
+examples with doctest.
 
 ## Changes
 

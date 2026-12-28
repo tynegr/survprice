@@ -1,6 +1,8 @@
 site_name: SurvPrice
 theme:
   name: material
+  features:
+    - content.code.copy
 nav:
   - Overview: index.md
   - Fitting sales history: estimation.md
