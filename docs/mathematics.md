@@ -230,6 +230,12 @@ price b with Q(b) > 0. The percent change in each draw is
 
     100 × [(p / b) R(b, p) − 1].
 
+For `fit.revenue_change(b, p)`, b is a positive scalar in the eligible price
+range with positive fitted demand. The destination p is nonnegative. At
+zero price or zero destination demand the change is −100%. The expression
+assumes a comparable quantity sold per exposure unit. Conversion counts
+only represent units when every conversion buys one unit.
+
 Both prices use the same draw. In particular, the change at b is always
 zero. For confidence level 0 < c < 1 let a = (1 − c) / 2. Take the a and
 1 − a quantiles of finite values separately at each price, using linear

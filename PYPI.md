@@ -86,7 +86,10 @@ for a JSON-ready report. The optional `survprice[plot]` extra enables
 `fit.plot()`. Pass `reference_price=110` to see the estimated percentage
 change in revenue relative to 110 at equal exposure.
 
-With repeated independent observations at each price, use
+For sales, `fit.revenue_change(110, 120)` gives the percentage change in
+expected revenue at equal exposure. With repeated independent observations
+at each price, use `fit.elasticity_interval(110, random_state=42)` for
+numerical bounds without Matplotlib or
 `fit.plot(confidence_level=0.95)` for pointwise bootstrap intervals.
 Keep the original observations for this calculation. A single total per
 price, as in the example above, lacks the variation needed for resampling.

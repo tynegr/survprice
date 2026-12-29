@@ -12,10 +12,11 @@ import pandas as pd
 from numpy.typing import ArrayLike
 
 from . import _plotting
-from ._bootstrap import Bootstrap
+from ._bootstrap import Bootstrap, ConfidenceInterval, interval, revenue_change
 from ._diagnostics import Notice
 from ._fitting import Family
-from .distributions._base import Array, Result, _prices, _result
+from .distributions import Uniform
+from .distributions._base import Array, Result, _prices, _result, finite, positive, required
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -127,6 +128,92 @@ class PriceSurvivalResult:
         start, end = _prices(from_price, "from_price"), _prices(to_price, "to_price")
         self._check(start, end)
         return self.distribution.demand_ratio(start, end)
+
+    def _interval(
+        self,
+        prices: Array,
+        level: float,
+        n: int,
+        seed: int | None,
+        reference: float | None = None,
+    ) -> ConfidenceInterval:
+        confidence = finite(level, "confidence_level")
+        if confidence is None or not 0 < confidence < 1:
+            raise ValueError("confidence_level must be strictly between 0 and 1.")
+        if self._bootstrap is None:
+            raise ValueError(
+                "Bootstrap needs at least two independent rows or distinct periods at each "
+                "eligible price. Use exact prices and pass observations before aggregation."
+            )
+        draws = self._bootstrap.draws(n, seed)
+        return interval(draws, prices, confidence, n, reference, seed)
+
+    def elasticity_interval(
+        self,
+        price: ArrayLike,
+        *,
+        confidence_level: float = 0.95,
+        n_bootstrap: int = 1000,
+        random_state: int | None = None,
+    ) -> ConfidenceInterval:
+        """Estimate a pointwise percentile interval for elasticity.
+
+        Parameters
+        ----------
+        price : array_like
+            One or more nonnegative prices with defined point elasticity.
+        confidence_level : float, optional
+            Coverage level strictly between zero and one. Default 0.95.
+        n_bootstrap : int, optional
+            Number of within-price resamples. Default 1000, minimum 2.
+        random_state : int, optional
+            Nonnegative seed. Plots reuse draws for the same count and seed.
+
+        Returns
+        -------
+        ConfidenceInterval
+            Bounds shaped like price and refit metadata. Fewer than 90%
+            supported draws give NaN at that price or ValueError if no
+            price qualifies. Each eligible price needs independent repeats.
+        """
+        p = _prices(price)
+        if not p.size:
+            raise ValueError("Supply at least one price for an interval.")
+        self._check(p)
+        self.distribution.elasticity(p)
+        return self._interval(p, confidence_level, n_bootstrap, random_state)
+
+    def _revenue_reference(self, price: float, name: str) -> float:
+        reference = positive(price, name)
+        low, high = self.price_range
+        if reference is None or not low <= reference <= high:
+            raise ValueError(f"{name} must be inside the fitted price range.")
+        if isinstance(self.distribution, Uniform) and reference >= required(
+            self.distribution.upper
+        ):
+            raise ValueError(f"{name} must be below the Uniform cutoff.")
+        return reference
+
+    def revenue_change(self, from_price: float, to_price: ArrayLike) -> Result:
+        """Return the percent change in expected revenue at equal exposure.
+
+        Parameters
+        ----------
+        from_price : float
+            Positive starting price in the fitted range with positive demand.
+        to_price : array_like
+            One or more nonnegative destination prices.
+
+        Returns
+        -------
+        float or ndarray
+            Percentage change in price times demand. A value of -5 means a
+            five percent decrease. A zero destination price gives -100.
+        """
+        base = self._revenue_reference(from_price, "from_price")
+        p = _prices(to_price, "to_price")
+        self._check(p)
+        return _result(revenue_change(self.distribution, p, base))
 
     def arc_elasticity(self, from_price: ArrayLike, to_price: ArrayLike) -> Result:
         """Return symmetric midpoint elasticity between distinct prices."""

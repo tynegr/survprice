@@ -113,6 +113,10 @@ about zero sales, a trend that reverses after pooling or too few prices
 to assess fit.
 
 Have independent daily observations at each price?
+Use `result.elasticity_interval(110, random_state=42)` for numerical
+bounds. For sales, `result.revenue_change(110, 120)` gives the estimated
+percent change at equal exposure. [See the numerical example](docs/estimation.md#get-numerical-intervals-and-revenue-changes).
+
 `result.plot(confidence_level=0.95)` adds a pointwise bootstrap band for
 elasticity. Pass `reference_price` to see the change in expected revenue
 relative to that price. The [pizza example](docs/plotting.md#bootstrap-confidence-intervals)
