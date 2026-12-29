@@ -78,5 +78,7 @@ inappropriate for that metric.
 - Check audience mix, acquisition channels and availability. Adjusting
   for visit counts alone cannot establish that price caused the change.
 - The [fit](estimation.md#estimation-with-a-free-intercept) uses weighted
-  log rates. It provides relative predictions without a binomial probability
-  model or confidence intervals. Check predictions against separate data.
+  log rates. For [bootstrap intervals](plotting.md#bootstrap-confidence-intervals),
+  keep independent rows within each price with conversions and visits paired.
+  The bands describe the fitted response under resampling. They do not model
+  a binomial probability. Check predictions against separate data.

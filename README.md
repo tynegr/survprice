@@ -102,6 +102,12 @@ predicts a drop even though both prices have the same smoothed demand.
 Inspect `result.curve` for the values behind the chart and `result.summary()`
 for a JSON-ready report.
 
+Have daily observations at each price? In the development version,
+`result.plot(confidence_level=0.95)` adds a pointwise bootstrap band for
+elasticity. Pass `reference_price` to see the change in expected revenue
+relative to that price. The [pizza example](docs/plotting.md#bootstrap-confidence-intervals)
+uses the original daily rows. The aggregated totals above lack that detail.
+
 <details>
 <summary>Run the full plotting example in a notebook</summary>
 

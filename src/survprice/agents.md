@@ -132,6 +132,22 @@ If Matplotlib is unavailable, the numerical results still work.
 Use the numerical methods for reported values. Explain excluded bins and
 report any failed distributions alongside the chart.
 
+For a single fitted result, request `fit.plot(confidence_level=0.95, random_state=42)`
+only with repeated independent observations at each eligible price. Request
+`fit.plot_elasticity()` with the same options for a single panel. Set
+`reference_price` on `fit.plot()` to show the percent change in expected
+revenue at equal exposure in place of hazard. The baseline must be positive,
+in range and have positive fitted demand.
+
+Bootstrap resamples rows within prices, keeping quantity and exposure
+together. With `time=`, each distinct period at a price is one unit. Never
+expand a single aggregate into identical daily rows. Few periods, dependence
+or a model chosen after seeing the results can make intervals misleading.
+Report the seed, confidence level and successful fits out of `n_bootstrap`
+(default 1000). Bands are pointwise under the chosen family. At least
+90% of draws must support a point. Report failures instead of silently
+switching models or inventing intervals.
+
 ## Check the inputs for a known model
 
 Ask for the model, its parameters and the price unit if any are missing.

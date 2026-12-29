@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
+from ._bootstrap import Band, interval, revenue_change
 from .distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
-from .distributions._base import Array, required
+from .distributions._base import Array, finite, positive, required
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
     from .comparison import DistributionComparison
     from .result import PriceSurvivalResult
 
-Metric = Literal["survival", "elasticity", "hazard", "exposure"]
+Metric = Literal["survival", "elasticity", "hazard", "exposure", "revenue"]
 ComparisonMetric = Literal["survival", "elasticity"]
 
 _INK = "#142D3C"
@@ -31,6 +32,7 @@ _TITLES: dict[Metric, str] = {
     "elasticity": "Point elasticity",
     "hazard": "Hazard per price unit",
     "exposure": "Exposure by price",
+    "revenue": "Revenue change",
 }
 _STYLES: dict[type, tuple[str, str | tuple[int, tuple[float, ...]]]] = {
     Uniform: ("#3567AB", (0, (5, 2))),
@@ -63,7 +65,7 @@ def _note(ax: Axes, text: str, color: str = _MUTED) -> None:
 
 
 def _style(ax: Axes, metric: Metric, bins: Array) -> None:
-    from matplotlib.ticker import AutoLocator
+    from matplotlib.ticker import AutoLocator, PercentFormatter
 
     ax.set_title(
         _TITLES[metric], color=_INK, fontsize=14, fontweight="bold", loc="left", pad=12
@@ -89,11 +91,14 @@ def _style(ax: Axes, metric: Metric, bins: Array) -> None:
         ax.axhline(-1, color="#8F6450", linewidth=1.2, linestyle=(0, (3, 3)), zorder=1)
         _note(ax, "\N{MINUS SIGN}1   ·   Unit elasticity", "#804B32")
         ax.set_ylim(top=0)
+    elif metric == "revenue":
+        ax.axhline(0, color=_MUTED, linewidth=1.2, linestyle="--", zorder=1)
+        ax.yaxis.set_major_formatter(PercentFormatter())
     else:
         ax.set_ylim(bottom=0)
 
 
-def _prices(fit: PriceSurvivalResult) -> Array:
+def _prices(fit: PriceSurvivalResult, metric: Metric, reference: float | None = None) -> Array:
     low, high = fit.price_range
     prices = np.linspace(low, high, 401)
     if isinstance(fit.distribution, Pareto):
@@ -101,14 +106,74 @@ def _prices(fit: PriceSurvivalResult) -> Array:
         if low < threshold <= high:
             # Sample both one-sided limits so the derivative jumps at the true threshold.
             prices = np.unique(np.append(prices, [np.nextafter(threshold, low), threshold]))
+    if isinstance(fit.distribution, Uniform) and metric in ("hazard", "elasticity"):
+        prices = prices[prices < required(fit.distribution.upper)]
+    if metric == "revenue":
+        prices = np.unique(np.append(prices, required(reference)))
     return prices
 
 
-def _line(ax: Axes, fit: PriceSurvivalResult, metric: Metric, *, compare: bool) -> Line2D:
-    prices = _prices(fit)
-    if isinstance(fit.distribution, Uniform) and metric in ("hazard", "elasticity"):
-        prices = prices[prices < required(fit.distribution.upper)]
-    values = np.asarray(getattr(fit, metric)(prices))
+def bands(
+    fit: PriceSurvivalResult,
+    level: float | None,
+    n: int,
+    seed: int | None,
+    reference: float | None,
+) -> dict[Metric, Band]:
+    """Prepare both bands before creating or mutating any axes."""
+    if level is None:
+        return {}
+    level = required(finite(level, "confidence_level"))
+    if not 0 < level < 1:
+        raise ValueError("confidence_level must be strictly between 0 and 1.")
+    if fit._bootstrap is None:
+        raise ValueError(
+            "Bootstrap needs at least two independent rows or distinct periods at each "
+            "eligible price. Use exact prices and pass observations before aggregation."
+        )
+    _pyplot()
+    draws = fit._bootstrap.draws(n, seed)
+    result: dict[Metric, Band] = {
+        "elasticity": interval(draws, _prices(fit, "elasticity"), level, n)
+    }
+    if reference is not None:
+        result["revenue"] = interval(
+            draws, _prices(fit, "revenue", reference), level, n, reference
+        )
+    return result
+
+
+def _line(
+    ax: Axes,
+    fit: PriceSurvivalResult,
+    metric: Metric,
+    *,
+    compare: bool,
+    reference: float | None = None,
+    band: Band | None = None,
+) -> Line2D:
+    prices = _prices(fit, metric, reference)
+    if metric == "revenue":
+        base = required(reference)
+        values = revenue_change(fit.distribution, prices, base)
+        _note(ax, f"vs. price {base:g}")
+        ax.axvline(base, color=_GRID, linewidth=1.2, zorder=1)
+    else:
+        values = np.asarray(getattr(fit, metric)(prices))
+    if band is not None:
+        area = ax.fill_between(
+            prices,
+            band.lower,
+            band.upper,
+            color=_ACCENT,
+            alpha=0.17,
+            linewidth=0,
+            label=f"{band.level * 100:g}% pointwise CI · "
+            f"{band.successful}/{band.attempts} fits",
+        )
+        ax.legend(
+            handles=[area], framealpha=0.95, edgecolor="none", labelcolor=_INK, fontsize=9
+        )
     finite = np.isfinite(values)
     color, style = _STYLES[type(fit.distribution)] if compare else (_ACCENT, "-")
     (line,) = ax.plot(
@@ -186,13 +251,20 @@ def _exposure(ax: Axes, fit: PriceSurvivalResult) -> None:
         _note(ax, "Hatched bars excluded")
 
 
-def panel(fit: PriceSurvivalResult, metric: Metric, ax: Axes | None = None) -> Axes:
+def panel(
+    fit: PriceSurvivalResult,
+    metric: Metric,
+    ax: Axes | None = None,
+    *,
+    reference: float | None = None,
+    band: Band | None = None,
+) -> Axes:
     """Draw a single response view without changing other axes."""
     ax = _axes(ax)
     if metric == "exposure":
         _exposure(ax, fit)
     else:
-        _line(ax, fit, metric, compare=False)
+        _line(ax, fit, metric, compare=False, reference=reference, band=band)
         if metric == "survival":
             _survival_points(ax, fit)
     _style(ax, metric, fit.curve["price"].to_numpy())
@@ -213,8 +285,24 @@ def _heading(fig: Figure, title: str, details: str) -> None:
     fig.text(0.965, 0.94, details, ha="right", va="center", fontsize=11, color=_MUTED)
 
 
-def overview(fit: PriceSurvivalResult) -> Figure:
+def overview(
+    fit: PriceSurvivalResult,
+    level: float | None,
+    n: int,
+    seed: int | None,
+    reference: float | None,
+) -> Figure:
     """Show the fit and the exposure supporting it."""
+    reference = positive(reference, "reference_price")
+    if reference is not None:
+        low, high = fit.price_range
+        if not low <= reference <= high:
+            raise ValueError("reference_price must be inside the fitted price range.")
+        if isinstance(fit.distribution, Uniform) and reference >= required(
+            fit.distribution.upper
+        ):
+            raise ValueError("reference_price must be below the Uniform cutoff.")
+    intervals = bands(fit, level, n, seed, reference)
     fig, grid = _pyplot().subplots(2, 2, figsize=(12.5, 8.5), layout="none")
     fig.subplots_adjust(
         left=0.076, right=0.968, bottom=0.08, top=0.825, hspace=0.46, wspace=0.23
@@ -226,8 +314,14 @@ def overview(fit: PriceSurvivalResult) -> Figure:
     else:
         details = f"{used}    ·    Log-scale R² {required(fit.diagnostics.fit_r2):.3f}"
     _heading(fig, f"{type(fit.distribution).__name__} price response", details)
-    for metric, ax in zip(_TITLES, grid.flat, strict=True):
-        panel(fit, metric, ax)
+    metrics: tuple[Metric, ...] = (
+        "survival",
+        "elasticity",
+        "hazard" if reference is None else "revenue",
+        "exposure",
+    )
+    for metric, ax in zip(metrics, grid.flat, strict=True):
+        panel(fit, metric, ax, reference=reference, band=intervals.get(metric))
     # Match the bar chart limits so all panels include the same observed prices.
     for ax in grid.flat:
         ax.set_xlim(grid[1, 1].get_xlim())

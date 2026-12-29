@@ -194,3 +194,33 @@ assert math.isclose(fit.arc_elasticity(110, 120), arc)
  'change_pct': -32.65,
  'arc_110_to_120': -4.49}
 ```
+
+## Pointwise bootstrap intervals
+
+The [plotting guide](plotting.md#bootstrap-confidence-intervals) uses a
+fixed price design. Within each eligible price, the n observations must be
+independent, comparable units with n ≥ 2. A unit is a row of quantity and
+positive exposure, or the total quantity in one distinct period for
+`time=`, with exposure one. Draw n units with replacement independently
+at each price. Keep each quantity paired with its exposure.
+
+Keep the original bin prices and eligibility fixed. Recompute the sampled
+totals and exposure weights. For log fits, repeat normalization, any
+isotonic pooling and the log floor. Excluded bins keep their original
+contribution to the normalization maximum. For Poisson fits, re-estimate
+the model from the sampled counts and exposures. In both cases only the
+originally free parameters vary.
+
+At price p, evaluate point elasticity for each fitted curve. For revenue
+per unit of exposure, divide p Q(p) by its value at a positive reference
+price b with Q(b) > 0. The percent change in each draw is
+
+    100 × [(p / b) R(b, p) − 1].
+
+Both prices use the same draw. In particular, the change at b is always
+zero. For confidence level 0 < c < 1 let a = (1 − c) / 2. Take the a and
+1 − a quantiles of finite values separately at each price, using linear
+interpolation. Require at least 90% of all attempted draws at each point.
+This is a stability check, not a coverage guarantee. The interval describes
+one price under the chosen family. It does not cover the whole curve jointly
+or predict the next day's sales.
