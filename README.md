@@ -1,9 +1,9 @@
-# SurvPrice — Price Elasticity of Demand and Conversion in Python
+# SurvPrice — Price Elasticity in Python
 
-How much does demand fall when you raise a price? SurvPrice uses survival
-analysis to estimate **price elasticity** from a pandas DataFrame. Fit six
-demand curves to sales per day or measure how the [share of visits with a
-purchase](docs/conversion.md) changes with price.
+SurvPrice uses survival analysis to estimate how demand, conversion,
+retention, and other business metrics respond to price changes.
+Use it for nonnegative metrics you expect to stay flat or fall as price
+rises. Fit and compare six curves using a pandas DataFrame.
 
 [Fit a curve](docs/estimation.md) · [Choose a model](docs/distributions.md) · [Plot results](docs/plotting.md) · [Guide for AI agents](src/survprice/agents.md)
 

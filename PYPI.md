@@ -1,8 +1,9 @@
-# SurvPrice — Price Elasticity of Demand and Conversion in Python
+# SurvPrice — Price Elasticity in Python
 
-SurvPrice estimates how demand or conversion changes with price. Use
-survival analysis to fit a curve to sales per day or conversion rates
-in a pandas DataFrame and compare six models of willingness to pay.
+SurvPrice uses survival analysis to estimate how demand, conversion,
+retention, and other business metrics respond to price changes.
+Use it for nonnegative metrics you expect to stay flat or fall as price
+rises. Fit and compare six curves using a pandas DataFrame.
 
 ## Installation
 

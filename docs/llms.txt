@@ -1,4 +1,4 @@
-# {{ config.site_name }}
+# {{ config.site_name }} — {{ nav.homepage.meta.title }}
 
 > {{ config.site_description }}
 

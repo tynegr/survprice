@@ -1,5 +1,5 @@
 site_name: SurvPrice
-site_description: Estimate price elasticity of demand and conversion in Python. Fit and compare six demand curves using survival analysis.
+site_description: Estimate how demand, conversion, retention, and other business metrics respond to price changes using survival analysis.
 site_url: !ENV [SURVPRICE_SITE_URL, "http://127.0.0.1:8000/"]
 hooks:
   - scripts/docs.py
