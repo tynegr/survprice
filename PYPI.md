@@ -8,11 +8,17 @@ nonnegative metric you expect to stay flat or fall as price rises.
 
 ## Installation
 
-Use Python 3.11 or later. Fitting requires SurvPrice 0.1.0a3 or later.
-To run the examples before that release reaches PyPI, clone the
-[GitHub repository](https://github.com/tynegr/survprice) and run
-`python -m pip install .` from its root. With a compatible release on
-PyPI, run `python -m pip install "survprice>=0.1.0a3"`.
+With Python 3.11 or later, install the alpha release from PyPI.
+
+```sh
+python -m pip install "survprice==0.1.0a3"
+```
+
+For plots, install the same release with Matplotlib instead.
+
+```sh
+python -m pip install "survprice[plot]==0.1.0a3"
+```
 
 ## What happens if the price rises from 110 to 120?
 

@@ -10,16 +10,20 @@ nonnegative metric you expect to stay flat or fall as price rises.
 
 ## Quick start
 
-With Python 3.11 or later, install from the repository root.
+With Python 3.11 or later, install the alpha release from PyPI.
 
 ```sh
-python -m pip install .
+python -m pip install "survprice==0.1.0a3"
 ```
 
-Use `python -m pip install ".[plot]"` to include Matplotlib. Each Python
-example runs in a fresh notebook cell. Fitting requires version 0.1.0a3 or
-later. With [0.1.0a1](https://pypi.org/project/survprice/0.1.0a1/), use the
-[known-rate example](#use-a-known-rate-without-sales-data).
+For plots, install the same release with Matplotlib instead.
+
+```sh
+python -m pip install "survprice[plot]==0.1.0a3"
+```
+
+Each Python example runs in a fresh notebook cell. If you have 0.1.0a1,
+either command upgrades it to the first release with historical fitting.
 
 ### Estimate price elasticity from historical sales
 
