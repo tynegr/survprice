@@ -18,6 +18,7 @@ class PoissonFit:
     log_likelihood: float
     deviance: float
     aic: float
+    log_rate_at_first_price: float
 
 
 def _slope(x: Array, shares: Array, exposure: Array) -> float:
@@ -99,7 +100,9 @@ def fit_poisson(family: Family, prices: Array, counts: Array, exposure: Array) -
             family = fit_shape(family, prices, shares, exposure, last, free)
 
     weights = np.log(exposure) + family._log_ratio(prices[:1], prices)
-    log_mean = np.log(total) + weights - logsumexp(weights)
+    normalizer = logsumexp(weights)
+    log_rate = float(np.log(total) - normalizer)
+    log_mean = np.log(total) + weights - normalizer
     # Keep log means for positive counts even if exp(log_mean) underflows.
     positive = counts > 0
     y = counts[positive]
@@ -111,4 +114,4 @@ def fit_poisson(family: Family, prices: Array, counts: Array, exposure: Array) -
     deviance = 2 * max(0.0, half_deviance)
     likelihood = saturated - deviance / 2
     # The profiled rate counts as one estimated parameter in every family.
-    return PoissonFit(family, likelihood, deviance, 2 * (len(free) + 1 - likelihood))
+    return PoissonFit(family, likelihood, deviance, 2 * (len(free) + 1 - likelihood), log_rate)

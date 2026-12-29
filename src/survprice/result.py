@@ -63,6 +63,8 @@ class PriceSurvivalResult:
     _reference: float
     _bootstrap: Bootstrap | None = field(default=None, repr=False, compare=False)
 
+    _log_level: float = field(default=0.0, repr=False)
+
     @property
     def params(self) -> dict[str, float]:
         """Return the fitted and fixed parameter values in the original price unit."""
@@ -138,7 +140,7 @@ class PriceSurvivalResult:
         random_state: int | None = None,
         reference_price: float | None = None,
     ) -> Figure:
-        """Return a four-panel Matplotlib figure for the fitted price response.
+        """Show relative demand, elasticity and exposure in a Matplotlib figure.
 
         Parameters
         ----------
@@ -152,7 +154,7 @@ class PriceSurvivalResult:
             Nonnegative seed. The most recent set of draws is reused for
             the same count and seed, including when the seed is omitted.
         reference_price : float, optional
-            Show percent change in expected revenue in place of hazard.
+            Add a fourth panel showing percent change in expected revenue.
             Supply a positive price in the fitted range with positive demand.
         """
         return _plotting.overview(
@@ -160,7 +162,7 @@ class PriceSurvivalResult:
         )
 
     def plot_survival(self, *, ax: Axes | None = None) -> Axes:
-        """Show observed, isotonic and fitted relative survival on new or supplied axes."""
+        """Show observed, isotonic and fitted demand on one relative scale."""
         return _plotting.panel(self, "survival", ax)
 
     def plot_elasticity(

@@ -89,11 +89,11 @@ class DistributionComparison:
         return pd.DataFrame(rows).set_index("distribution")
 
     def plot(self) -> Figure:
-        """Return a Matplotlib figure comparing fitted survival and point elasticity."""
+        """Return a Matplotlib figure comparing relative demand and point elasticity."""
         return _plotting.comparison_overview(self)
 
     def plot_survival(self, *, ax: Axes | None = None) -> Axes:
-        """Compare fitted relative survival on new or supplied axes."""
+        """Compare fitted relative demand on new or supplied axes."""
         return _plotting.comparison_panel(self, "survival", ax)
 
     def plot_elasticity(self, *, ax: Axes | None = None) -> Axes:

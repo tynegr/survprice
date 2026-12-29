@@ -1,6 +1,6 @@
 ---
 title: Plot demand curves and price elasticity in Python
-description: Visualize observed sales, fitted survival, elasticity and exposure in Matplotlib. Compare models on the same axes and export a figure.
+description: Visualize observed sales, fitted relative demand, elasticity and exposure in Matplotlib. Compare models on the same axes and export a figure.
 ---
 
 # Plot demand curves and price elasticity in Python
@@ -41,28 +41,30 @@ columns = dict(price="price", quantity="units", exposure="days")
 
 fit = PriceSurvival(distribution=Logistic(), binning="exact").fit(sales, **columns)
 figure = fit.plot()
-assert len(figure.axes) == 4
+assert len(figure.axes) == 3
 ```
 
-![Logistic fit with survival, elasticity, hazard and exposure](images/price-response.png)
+![Logistic fit with relative demand, elasticity and exposure](images/price-response.png)
 
-- **Relative survival** shows observed demand per exposure unit divided by
-  its maximum, the weighted isotonic steps when enabled and the fitted curve
-  normalized at the lowest bin mean. At prices 55 and 70 demand rises from
+- **Relative demand** compares observed and fitted rates divided by the same
+  maximum observed rate among eligible bins. The fitted line includes the
+  estimated demand scale. Find its values in
+  `fit.curve["fitted_relative_demand"]`. At prices 55 and 70 demand rises from
   80 to 86 units per day. The isotonic fit pools the two observations.
 - **Point elasticity** is the local percentage response to a 1% price
   increase. The horizontal guide marks unit elasticity at −1.
-- **Hazard** is the negative slope of log demand per price unit. An infinite
-  hazard at zero is labeled separately from the finite values.
 - **Exposure** shows the amount of evidence at each bin mean in the units
   supplied to the fit. Hatched bars mark bins excluded by `min_exposure`.
+
+For hazard per price unit, use the separate `fit.plot_hazard()` panel.
+An infinite hazard at zero is labeled separately.
 
 For [Poisson fits](methods.md), the overview reports deviance. The isotonic
 steps are a visual diagnostic. Uniform survival can reach zero inside the
 observed range, so the elasticity and hazard lines stop before the cutoff.
 
 Fitted curves stay within the eligible price range. Excluded observations
-remain visible in the survival and exposure panels. The Pareto threshold
+remain visible in the demand and exposure panels. The Pareto threshold
 uses the right-hand derivative described in the [model guide](distributions.md).
 
 ## Bootstrap confidence intervals
@@ -73,7 +75,7 @@ For just that panel, use `fit.plot_elasticity(confidence_level=0.95)`.
 Leave out `confidence_level` to skip all resampling.
 
 Here a pizzeria tested five prices for 30 days each. The baseline pizza
-costs 500. Pass `reference_price=500` to replace hazard with the estimated
+costs 500. Pass `reference_price=500` to add a fourth panel showing the estimated
 percentage change in revenue at equal exposure. This works with or without
 intervals. Choose a positive price inside the fitted range where demand
 is positive.
@@ -154,7 +156,7 @@ pair = comparison.plot()
 assert len(pair.axes) == 2
 ```
 
-![Fitted survival and elasticity across six distributions](images/distribution-comparison.png)
+![Fitted relative demand and elasticity across six distributions](images/distribution-comparison.png)
 
 Each family keeps the same color and line pattern in both panels. Compare
 the local slopes near the price you care about. Curves with similar survival

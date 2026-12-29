@@ -39,18 +39,26 @@ def test_overview_and_vector_export(fitted: PriceSurvivalResult) -> None:
     original = fitted.curve.copy()
     style = mpl.rcParams["axes.prop_cycle"]
     fig = fitted.plot()
-    assert len(fig.axes) == 4
-    survival, elasticity, hazard, exposure = fig.axes
+    assert len(fig.axes) == 3
+    survival, elasticity, exposure = fig.axes
+    assert exposure.get_position().width > 2 * elasticity.get_position().width
+    assert survival.get_title(loc="left") == "Relative demand"
     assert all(ax.get_xlabel() == "Price" for ax in fig.axes)
-    for ax, evaluate in zip(
-        (survival, elasticity, hazard),
-        (fitted.survival, fitted.elasticity, fitted.hazard),
-        strict=True,
-    ):
+    for ax in (survival, elasticity):
         line = next(line for line in ax.lines if line.get_label() == "Exponential")
         prices = np.asarray(line.get_xdata())
         assert (min(prices), max(prices)) == fitted.price_range
-        np.testing.assert_allclose(np.asarray(line.get_ydata()), evaluate(prices))
+        if ax is elasticity:
+            np.testing.assert_allclose(np.asarray(line.get_ydata()), fitted.elasticity(prices))
+        else:
+            p = fitted.curve.query("is_valid").price.to_numpy()
+            slope, offset = np.polyfit(
+                p, np.log(np.array([80, 34, 34, 20]) / 80), 1, w=np.sqrt([2, 4, 6, 2])
+            )
+            np.testing.assert_allclose(
+                np.asarray(line.get_ydata()), np.exp(offset + slope * prices)
+            )
+            assert fitted.curve.fitted_relative_demand.isna().equals(~fitted.curve.is_valid)
     assert any(np.all(np.asarray(line.get_ydata()) == -1) for line in elasticity.lines)
     bars = [bar for bar in exposure.patches if isinstance(bar, Rectangle)]
     np.testing.assert_array_equal([bar.get_height() for bar in bars], [1, 2, 4, 6, 2, 1])
@@ -144,7 +152,9 @@ def test_comparison_uses_consistent_model_styles() -> None:
         assert left.get_color() == right.get_color()
         assert left.get_linestyle() == right.get_linestyle()
         np.testing.assert_allclose(
-            np.asarray(left.get_ydata()), result.survival(left.get_xdata())
+            np.interp(result.curve.price.to_numpy(), *np.asarray(left.get_data())),
+            result.curve.fitted_relative_demand,
+            rtol=2e-4,
         )
         np.testing.assert_allclose(
             np.asarray(right.get_ydata()), result.elasticity(right.get_xdata())
@@ -180,3 +190,27 @@ def test_missing_extra_is_actionable(fitted: PriceSurvivalResult, monkeypatch) -
     monkeypatch.setitem(sys.modules, "matplotlib", None)
     with pytest.raises(ImportError, match=r"survprice\[plot\]"):
         fitted.plot()
+
+
+@pytest.mark.parametrize("method", ["log_ls", "poisson"])
+def test_perfect_fit_with_lower_price_excluded(method):
+    data = pd.DataFrame(
+        {"p": [90, 100, 110, 120], "q": [10, 100, 50, 25], "days": [1, 5, 5, 5]}
+    )
+    fit = PriceSurvival(min_exposure=2, method=method).fit(
+        data, price="p", quantity="q", exposure="days"
+    )
+    np.testing.assert_allclose(fit.curve.fitted_survival, [1, 0.5, 0.25, 0.125])
+    np.testing.assert_allclose(fit.curve.fitted_relative_demand, [np.nan, 1, 0.5, 0.25])
+    ax = fit.plot_survival()
+    line = ax.lines[0]
+    observed = np.asarray(ax.collections[0].get_offsets())
+    np.testing.assert_allclose(
+        np.interp(observed[:, 0], *np.asarray(line.get_data())), observed[:, 1]
+    )
+
+
+def test_poisson_line_preserves_total_counts(sales):
+    fit = PriceSurvival(method="poisson").fit(sales, price="p", quantity="q", exposure="w")
+    expected = fit.curve.fitted_relative_demand * fit.curve.demand.max() * sales.w
+    assert expected.sum() == pytest.approx(sales.q.sum())

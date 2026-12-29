@@ -33,6 +33,18 @@ def _negative_slope(x: Array, y: Array, weights: Array) -> float:
     return -float(slope) / span
 
 
+def log_level(model: Family, prices: Array, target: Array, exposure: Array) -> float:
+    """Log fitted relative demand at the lowest eligible price."""
+    log_ratio = model._log_ratio(prices[:1], prices)
+    return float(np.average(target - log_ratio, weights=exposure / np.max(exposure)))
+
+
+def relative_demand(model: Family, anchor: float, level: float, prices: Array) -> Array:
+    """Fitted rate in units of peak observed demand, preserving the intercept."""
+    with np.errstate(over="raise", invalid="raise", under="ignore"):
+        return np.exp(level + model._log_ratio(np.asarray(anchor), prices))
+
+
 def _residuals(model: Family, prices: Array, y: Array, weights: Array) -> Array:
     # Remove the common log level before centering to preserve small tail differences.
     log_ratio = model._log_ratio(prices[:1], prices)

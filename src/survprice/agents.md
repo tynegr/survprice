@@ -125,7 +125,7 @@ or assigning a confidence level to the spread between models.
 ## Export a figure when requested
 
 The optional `plot` extra provides Matplotlib. Use `fit.plot()` for a single
-model or `comparison.plot()` for fitted survival and elasticity across models.
+model or `comparison.plot()` for relative demand and elasticity across models.
 Both return a figure. In a headless process set `MPLBACKEND=Agg` before
 starting Python. Save with `figure.savefig(path, bbox_inches="tight")` and
 close the figure with `matplotlib.pyplot.close(figure)`. No display is needed.
@@ -138,7 +138,7 @@ For a single fitted result, request `fit.plot(confidence_level=0.95, random_stat
 only with repeated independent observations at each eligible price. Request
 `fit.plot_elasticity()` with the same options for a single panel. Set
 `reference_price` on `fit.plot()` to show the percent change in expected
-revenue at equal exposure in place of hazard. The baseline must be positive,
+revenue at equal exposure in a fourth panel. Use `fit.plot_hazard()` separately. The baseline must be positive,
 in range and have positive fitted demand.
 
 Bootstrap resamples rows within prices, keeping quantity and exposure

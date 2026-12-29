@@ -8,7 +8,7 @@ import pandas as pd
 
 from ._bootstrap import Bootstrap
 from ._empirical import Binning, empirical_curve, observations
-from ._fitting import FLOOR, Family, fit_curve
+from ._fitting import FLOOR, Family, fit_curve, log_level, relative_demand
 from ._poisson import fit_poisson
 from .distributions import Exponential, Uniform
 from .distributions._base import Array, positive, required
@@ -175,6 +175,16 @@ class _PreparedCurve:
         curve.loc[supported, "elasticity"] = fitted.elasticity(all_prices[supported])
 
         low, high = float(self.prices[0]), float(self.prices[-1])
+        if poisson is None:
+            level = log_level(fitted, self.prices, self.target, self.exposure)
+        else:
+            peak = np.max(self.target / self.exposure)
+            level = float(poisson.log_rate_at_first_price - np.log(peak))
+        in_range = (all_prices >= low) & (all_prices <= high)
+        curve["fitted_relative_demand"] = np.nan
+        curve.loc[in_range, "fitted_relative_demand"] = relative_demand(
+            fitted, low, level, all_prices[in_range]
+        )
         changes = np.diff(curve.loc[curve["is_valid"], "empirical_survival"].to_numpy())
         diagnostics = Diagnostics(
             n_observations=self.n_observations,
@@ -199,5 +209,5 @@ class _PreparedCurve:
                 self.monotonic,
             )
         return PriceSurvivalResult(
-            fitted, curve, (low, high), diagnostics, reference, bootstrap
+            fitted, curve, (low, high), diagnostics, reference, bootstrap, _log_level=level
         )
