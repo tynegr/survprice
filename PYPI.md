@@ -11,13 +11,13 @@ nonnegative metric you expect to stay flat or fall as price rises.
 With Python 3.11 or later, install the alpha release from PyPI.
 
 ```sh
-python -m pip install "survprice==0.1.0a3"
+python -m pip install "survprice==0.1.0a4"
 ```
 
 For plots, install the same release with Matplotlib instead.
 
 ```sh
-python -m pip install "survprice[plot]==0.1.0a3"
+python -m pip install "survprice[plot]==0.1.0a4"
 ```
 
 ## What happens if the price rises from 110 to 120?
@@ -53,10 +53,17 @@ At 110, a 1% price increase corresponds to roughly 4.35% less demand.
 For the full move to 120, use the demand ratio. Local elasticity can
 change along the curve. Historical sales alone cannot establish causation.
 
-For a fixed price list or an experiment, use `PriceSurvival(binning="exact")`
-to keep each price separate after rounding to two decimals. For frequent
-small price changes, try `binning="auto"`. With `n_bins=8`, it switches to
-quantiles at the ninth distinct rounded price.
+**Upgrading from 0.1.0a3?** Both `PriceSurvival` and `compare_distributions`
+now default to `binning="exact"`. Each price stays separate after rounding
+to two decimals. Pass `binning="auto"` to keep the previous behavior, which
+switches to quantiles at the ninth distinct price with `n_bins=8`.
+
+## What if some prices have zero sales?
+
+For integer sales counts, try `PriceSurvival(method="poisson")`. It uses
+exposure and zero counts directly. Keep periods when the product was
+available and nobody bought it. Exclude stockouts. The default method
+remains log least squares with isotonic regression.
 
 ## Can I model conversion instead of sales per day?
 
@@ -76,5 +83,12 @@ the same fraction of remaining demand. Use `compare_distributions` to
 compare it with Pareto, Weibull, logistic, log-logistic and uniform curves.
 Inspect `fit.curve` for the data behind the estimate and `fit.summary()`
 for a JSON-ready report. The optional `survprice[plot]` extra enables
-`fit.plot()`. The package includes an offline guide for AI agents in
-`survprice/agents.md`.
+`fit.plot()`. Pass `reference_price=110` to see the estimated percentage
+change in revenue relative to 110 at equal exposure.
+
+With repeated independent observations at each price, use
+`fit.plot(confidence_level=0.95)` for pointwise bootstrap intervals.
+Keep the original observations for this calculation. A single total per
+price, as in the example above, lacks the variation needed for resampling.
+
+The package includes an offline guide for AI agents in `survprice/agents.md`.

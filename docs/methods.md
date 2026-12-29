@@ -8,7 +8,7 @@ description: Choose log least squares or Poisson maximum likelihood for price el
 The **distribution** determines how expected demand changes with price.
 The **method** determines how to estimate that curve from observations.
 Both return the same price-response methods. Poisson estimation is available
-in the development version. It is not in the 0.1.0a3 wheel on PyPI.
+starting in 0.1.0a4.
 
 | Data and goal | Start with | What happens to zeros |
 | --- | --- | --- |
@@ -28,7 +28,8 @@ smoothed counts with `monotonic=True` raises `ValueError`.
 
 Use one row per period, `time`, or explicit `exposure` as described in
 [fitting sales history](estimation.md). Repeated prices can be combined
-by summing counts and exposure. Grouping different prices approximates
+by summing counts and exposure. For [bootstrap intervals](plotting.md#bootstrap-confidence-intervals),
+keep the independent observations within each price. Grouping different prices approximates
 their responses by the response at the bin mean. Use `binning="exact"`
 for a fixed price list. The default `min_exposure=2` applies to both methods.
 When visits have a binary outcome, see [conversion rates](conversion.md).

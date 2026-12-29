@@ -8,11 +8,11 @@ description: Visualize observed sales, fitted survival, elasticity and exposure 
 Install the plotting extra with Python 3.11 or later.
 
 ```sh
-python -m pip install "survprice[plot]==0.1.0a3"
+python -m pip install "survprice[plot]==0.1.0a4"
 ```
 
-From a checkout, run `uv sync --extra plot`. The bootstrap and revenue
-options below require the development version.
+From a checkout, run `uv sync --extra plot`. Version 0.1.0a4 adds bootstrap
+intervals and the revenue change panel.
 Matplotlib is optional. Plotting uses the fitted results in memory and only
 refits when you request confidence intervals. It leaves the global style
 alone and never calls `show()`.

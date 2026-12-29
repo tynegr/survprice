@@ -145,10 +145,9 @@ two separate offers, you usually want to keep both. Use **`auto`** when
 prices vary frequently and nearby prices are interchangeable for your
 analysis. Grouping can help when each price has little exposure.
 
-Both `PriceSurvival` and `compare_distributions` default to `binning="exact"`
-in the development version. **Version 0.1.0a3 on PyPI defaults to `"auto"`.**
-Set `binning` explicitly to reproduce a result across versions. Passing
-`n_bins` alone leaves the default mode in place.
+As of 0.1.0a4, both `PriceSurvival` and `compare_distributions` default to
+`binning="exact"`. To reproduce the 0.1.0a3 default, pass `binning="auto"`.
+Passing `n_bins` alone leaves the default mode in place.
 
 | Mode | When to use it | How prices are grouped |
 | --- | --- | --- |
