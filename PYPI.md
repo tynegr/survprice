@@ -7,9 +7,11 @@ rises. Fit and compare six curves using a pandas DataFrame.
 
 ## Installation
 
-Use Python 3.11 or later. From a checkout, run `python -m pip install .`.
-Fitting requires SurvPrice 0.1.0a3 or later. Once a compatible release is
-available on PyPI, install it with `python -m pip install "survprice>=0.1.0a3"`.
+Use Python 3.11 or later. Fitting requires SurvPrice 0.1.0a3 or later.
+To run the examples before that release reaches PyPI, clone the
+[GitHub repository](https://github.com/tynegr/survprice) and run
+`python -m pip install .` from its root. With a compatible release on
+PyPI, run `python -m pip install "survprice>=0.1.0a3"`.
 
 ## What happens if the price rises from 110 to 120?
 
