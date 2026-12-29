@@ -79,9 +79,10 @@ def _units(
             if len(labels) < 2:
                 return None
             totals = np.bincount(periods, weights=quantity[idx])
-            units.append(np.column_stack((totals, np.ones_like(totals))))
+            pairs = np.column_stack((totals, np.ones_like(totals)))
         else:
-            units.append(np.column_stack((quantity[idx], exposure[idx])))
+            pairs = np.column_stack((quantity[idx], exposure[idx]))
+        units.append(np.asarray(pairs, dtype=np.float64))
     return tuple(units)
 
 
