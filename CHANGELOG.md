@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.1.0a5
+
+### Upgrading from 0.1.0a4
+
+- The default `min_exposure=None` keeps every bin, including single rows
+  and fractional exposures. Pass `min_exposure=2` to `PriceSurvival` or
+  `compare_distributions` for the previous filter. This can change the
+  fitted range, elasticity and eligibility for resampling.
+- The normalization maximum now uses eligible bins only, including during
+  bootstrap. Even with the old filter, log fits near the floor can change
+  when an excluded bin had the largest observed rate.
+- `fit.plot()` now returns three axes for relative demand, elasticity and
+  exposure. Pass `reference_price` to add revenue change as a fourth panel.
+  Use `fit.plot_hazard()` for hazard alone.
+- Relative demand plots use the estimated scale and the same denominator
+  as observations. Read `fit.curve["fitted_relative_demand"]` for the
+  plotted values. The reference for `survival()` and `fitted_survival`
+  remains the lowest observed bin mean, including excluded prices.
+
+### Numerical results and diagnostics
+
+- `fit.elasticity_interval(price, random_state=42)` returns pointwise
+  bounds and bootstrap metadata. `fit.revenue_change(from_price, to_price)`
+  returns a percentage at equal exposure. Both work without Matplotlib.
+  Plots and numerical calls share the last set of bootstrap refits.
+- Successful fits can issue `ZeroSalesWarning`, `IsotonicWarning` and
+  `LimitedPriceDataWarning`. They preserve the selected estimator.
+  `fit.summary()` includes the warnings, settings, excluded prices,
+  eligible zero sales and parameter provenance. Existing diagnostics
+  remain available under `diagnostics`.
+
 ## 0.1.0a4 — 2026-12-29
 
 ### Upgrading from 0.1.0a3

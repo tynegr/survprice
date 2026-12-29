@@ -11,13 +11,13 @@ nonnegative metric you expect to stay flat or fall as price rises.
 With Python 3.11 or later, install the alpha release from PyPI.
 
 ```sh
-python -m pip install "survprice==0.1.0a4"
+python -m pip install "survprice==0.1.0a5"
 ```
 
 For plots, install the same release with Matplotlib instead.
 
 ```sh
-python -m pip install "survprice[plot]==0.1.0a4"
+python -m pip install "survprice[plot]==0.1.0a5"
 ```
 
 ## What happens if the price rises from 110 to 120?
@@ -53,10 +53,10 @@ At 110, a 1% price increase corresponds to roughly 4.35% less demand.
 For the full move to 120, use the demand ratio. Local elasticity can
 change along the curve. Historical sales alone cannot establish causation.
 
-**Upgrading from 0.1.0a3?** Both `PriceSurvival` and `compare_distributions`
-now default to `binning="exact"`. Each price stays separate after rounding
-to two decimals. Pass `binning="auto"` to keep the previous behavior, which
-switches to quantiles at the ninth distinct price with `n_bins=8`.
+**Upgrading from 0.1.0a4?** Both `PriceSurvival` and `compare_distributions`
+now keep every price bin by default. Use `min_exposure=2` for the previous
+filter. Only eligible prices set the normalization maximum. Check
+`fit.summary()["warnings"]` for issues affecting interpretation.
 
 ## What if some prices have zero sales?
 

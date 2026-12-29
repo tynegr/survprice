@@ -8,11 +8,11 @@ description: Visualize observed sales, fitted relative demand, elasticity and ex
 Install the plotting extra with Python 3.11 or later.
 
 ```sh
-python -m pip install "survprice[plot]==0.1.0a4"
+python -m pip install "survprice[plot]==0.1.0a5"
 ```
 
-From a checkout, run `uv sync --extra plot`. Version 0.1.0a4 adds bootstrap
-intervals and the revenue change panel.
+From a checkout, run `uv sync --extra plot`. In 0.1.0a5, the default
+overview has three panels. A revenue baseline adds a fourth panel.
 Matplotlib is optional. Plotting uses the fitted results in memory and only
 refits when you request confidence intervals. It leaves the global style
 alone and never calls `show()`.
