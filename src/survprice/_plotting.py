@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 
 from ._bootstrap import Band, interval, revenue_change
+from ._fitting import relative_demand
 from .distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
 from .distributions._base import Array, finite, positive, required
 
@@ -28,7 +29,7 @@ _ACCENT = "#007A74"
 _AMBER = "#C2551C"
 _GRID = "#DDE5E9"
 _TITLES: dict[Metric, str] = {
-    "survival": "Relative survival",
+    "survival": "Relative demand",
     "elasticity": "Point elasticity",
     "hazard": "Hazard per price unit",
     "exposure": "Exposure by price",
@@ -158,6 +159,8 @@ def _line(
         values = revenue_change(fit.distribution, prices, base)
         _note(ax, f"vs. price {base:g}")
         ax.axvline(base, color=_GRID, linewidth=1.2, zorder=1)
+    elif metric == "survival":
+        values = relative_demand(fit.distribution, fit.price_range[0], fit._log_level, prices)
     else:
         values = np.asarray(getattr(fit, metric)(prices))
     if band is not None:
@@ -303,7 +306,8 @@ def overview(
         ):
             raise ValueError("reference_price must be below the Uniform cutoff.")
     intervals = bands(fit, level, n, seed, reference)
-    fig, grid = _pyplot().subplots(2, 2, figsize=(12.5, 8.5), layout="none")
+    fig = _pyplot().figure(figsize=(12.5, 8.5), layout="none")
+    grid = fig.add_gridspec(2, 2, height_ratios=(1, 1 if reference is not None else 0.65))
     fig.subplots_adjust(
         left=0.076, right=0.968, bottom=0.08, top=0.825, hspace=0.46, wspace=0.23
     )
@@ -314,17 +318,21 @@ def overview(
     else:
         details = f"{used}    ·    Log-scale R² {required(fit.diagnostics.fit_r2):.3f}"
     _heading(fig, f"{type(fit.distribution).__name__} price response", details)
-    metrics: tuple[Metric, ...] = (
-        "survival",
-        "elasticity",
-        "hazard" if reference is None else "revenue",
-        "exposure",
+    panel(fit, "survival", fig.add_subplot(grid[0, 0]))
+    panel(fit, "elasticity", fig.add_subplot(grid[0, 1]), band=intervals.get("elasticity"))
+    if reference is not None:
+        panel(
+            fit,
+            "revenue",
+            fig.add_subplot(grid[1, 0]),
+            reference=reference,
+            band=intervals.get("revenue"),
+        )
+    exposure = panel(
+        fit, "exposure", fig.add_subplot(grid[1, :] if reference is None else grid[1, 1])
     )
-    for metric, ax in zip(metrics, grid.flat, strict=True):
-        panel(fit, metric, ax, reference=reference, band=intervals.get(metric))
-    # Match the bar chart limits so all panels include the same observed prices.
-    for ax in grid.flat:
-        ax.set_xlim(grid[1, 1].get_xlim())
+    for ax in fig.axes:
+        ax.set_xlim(exposure.get_xlim())
     return fig
 
 

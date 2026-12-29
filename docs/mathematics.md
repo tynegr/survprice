@@ -121,6 +121,17 @@ fails. To reproduce the score, include the fitted intercept. The
 It divides S(p) by S(p₀), where p₀ is the lowest bin mean, even if that
 bin was excluded. In this example p₀ = 100.
 
+### Put observations and predictions on the same axis
+
+Use M = max Dᵢ over eligible bins. Let b be the lowest eligible price
+and r(p) = S(p)/S(b). The relative demand line is C r(p). The log fit
+has ln C = Σ wᵢ [yᵢ − ln r(pᵢ)] / Σ wᵢ by the intercept equation.
+For Poisson counts nᵢ with mean wᵢ M C r(pᵢ), setting the score for
+ln C to zero gives C = Σ nᵢ / (M Σ wᵢ r(pᵢ)). Both compare fitted
+demand with Dᵢ/M. A fitted level may exceed one. The line stops at the
+eligible price limits, including when a cheaper price was excluded.
+The constant C cancels in demand ratios and log derivatives.
+
 ## Step 3. Interpret the price change
 
 Where demand is positive and differentiable and p > 0, the hazard h

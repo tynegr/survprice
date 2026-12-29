@@ -286,6 +286,10 @@ True
 including excluded bins. This equals one at the reference price and can
 exceed one below it. The absolute probability of buying is unknown.
 The constant factor cancels from the hazard, elasticity and demand ratios.
+For the chart use `curve["fitted_relative_demand"]`. It includes the fitted
+scale and shares the denominator of `empirical_survival` (maximum eligible
+observed demand). Values outside the eligible range are missing.
+`fitted_survival` continues to match `result.survival(p)`.
 `result.distribution` holds the fitted distribution in its original units.
 
 `result.price_range` spans eligible bin means. Evaluating outside that
