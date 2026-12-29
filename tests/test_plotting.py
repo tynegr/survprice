@@ -32,7 +32,7 @@ def sales() -> pd.DataFrame:
 
 @pytest.fixture
 def fitted(sales: pd.DataFrame) -> PriceSurvivalResult:
-    return PriceSurvival().fit(sales, price="p", quantity="q", exposure="w")
+    return PriceSurvival(min_exposure=2).fit(sales, price="p", quantity="q", exposure="w")
 
 
 def test_overview_and_vector_export(fitted: PriceSurvivalResult) -> None:
@@ -75,12 +75,12 @@ def test_survival_points_and_steps(fitted: PriceSurvivalResult) -> None:
     points = next(c for c in ax.collections if c.get_label() == "Observed")
     excluded = next(c for c in ax.collections if c.get_label() == "Excluded")
     np.testing.assert_allclose(
-        np.asarray(points.get_offsets())[:, 1], np.array([80, 25, 40, 20]) / 94
+        np.asarray(points.get_offsets())[:, 1], np.array([80, 25, 40, 20]) / 80
     )
     np.testing.assert_array_equal(np.asarray(excluded.get_offsets())[:, 0], [5, 50])
     step = next(line for line in ax.lines if line.get_label() == "Isotonic")
     np.testing.assert_array_equal(step.get_xdata(), [10, 20, 30, 40])
-    np.testing.assert_allclose(np.asarray(step.get_ydata()), np.array([80, 34, 34, 20]) / 94)
+    np.testing.assert_allclose(np.asarray(step.get_ydata()), np.array([80, 34, 34, 20]) / 80)
     assert step.get_drawstyle() == "steps-mid"
 
 

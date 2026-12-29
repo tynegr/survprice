@@ -171,3 +171,20 @@ def test_all_candidates_failed() -> None:
             min_exposure=1,
             distributions=[Weibull(), Logistic()],
         )
+
+
+def test_comparison_includes_one_row_per_price_by_default():
+    data = pd.DataFrame({"p": [1, 2, 3], "q": [8, 6, 2], "t": [0.1, 2, 2]})
+    default = compare_distributions(
+        data, price="p", quantity="q", exposure="t", distributions=[Exponential()]
+    )
+    filtered = compare_distributions(
+        data,
+        price="p",
+        quantity="q",
+        exposure="t",
+        distributions=[Exponential()],
+        min_exposure=2,
+    )
+    assert default.results["exponential"].price_range == (1, 3)
+    assert filtered.results["exponential"].price_range == (2, 3)

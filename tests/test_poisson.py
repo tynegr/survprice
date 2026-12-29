@@ -141,7 +141,7 @@ def test_independent_likelihood_optimum_and_repeated_prices(pizza):
         assert pooled.params == pytest.approx(result.params)
         assert pooled.diagnostics.deviance == pytest.approx(result.diagnostics.deviance)
     excluded = pd.concat([data, pd.DataFrame({"p": [100], "y": [999], "days": [1]})])
-    assert fit(excluded).params == pytest.approx(result.params)
+    assert fit(excluded, min_exposure=2).params == pytest.approx(result.params)
 
 
 def test_compare_and_inspect_support(pizza):
@@ -208,7 +208,7 @@ def test_failed_fits_have_explicit_reasons(family, prices, counts, reason):
 
 def test_zero_eligible_sales_and_all_failures(pizza):
     with pytest.raises(ValueError, match="eligible bins"):
-        fit(pizza.assign(y=[2, 0, 0, 0, 0], days=[1, 2, 2, 2, 2]))
+        fit(pizza.assign(y=[2, 0, 0, 0, 0], days=[1, 2, 2, 2, 2]), min_exposure=2)
     with pytest.raises(ValueError, match="No distribution could be fitted"):
         compare_distributions(
             pizza.assign(y=[1, 1, 1, 1, 1]),

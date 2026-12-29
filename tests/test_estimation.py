@@ -82,7 +82,7 @@ def test_exposure_by_period_and_excluded_bins() -> None:
             "q": [100, 4, 6, 10, 5, 5],
         }
     )
-    result = PriceSurvival().fit(data, price="p", quantity="q", time="week")
+    result = PriceSurvival(min_exposure=2).fit(data, price="p", quantity="q", time="week")
     assert result.price_range == (10, 20)
     assert result.diagnostics.n_observations == 6
     assert result.diagnostics.n_unique_prices == 3

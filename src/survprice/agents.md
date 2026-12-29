@@ -49,7 +49,9 @@ The default model estimates an exponential rate. Pass, for example,
 The Pareto minimum defaults to the lowest eligible price and must be
 positive. Tell the reader which parameters were supplied. Inspect
 `fit.curve` and report excluded bins, zero sales and any extrapolation.
-By default only bins with at least two exposure units enter the fit.
+The default `min_exposure=None` keeps every bin. A positive threshold
+filters summed exposure after grouping. Only eligible bins determine
+the normalization maximum. Use `min_exposure=2` for the 0.1.0a4 filter.
 The default `method="log_ls"` uses exposure weights and a survival floor of
 0.000001. Set `monotonic=False` to skip pooling before the log fit.
 

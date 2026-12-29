@@ -69,7 +69,7 @@ def test_resampled_pairs_match_fresh_fits(method, monotonic):
             "t": [1, 1, 3, 2, 1, 1, 1, 2, 2, 1, 1],
         }
     )
-    estimator = PriceSurvival(method=method, monotonic=monotonic)
+    estimator = PriceSurvival(method=method, monotonic=monotonic, min_exposure=2)
     result = estimator.fit(table, price="p", quantity="q", exposure="t")
     sample = result._bootstrap
     assert sample is not None
@@ -222,3 +222,13 @@ def test_failed_draws_do_not_produce_a_misleading_band():
     with pytest.raises(ValueError, match="of 100 bootstrap fits"):
         fit.plot(confidence_level=0.95, n_bootstrap=100, random_state=11)
     assert not plt.get_fignums()
+
+
+def test_poisson_skips_resamples_without_sales():
+    rows = pd.DataFrame({"p": [1, 1, 2, 2], "q": [1, 0, 0, 0]})
+    fit = PriceSurvival(distribution=Exponential(1), method="poisson").fit(
+        rows, price="p", quantity="q"
+    )
+    assert fit._bootstrap is not None
+    with pytest.raises(ValueError, match="of 100 bootstrap fits"):
+        fit._bootstrap.draws(100, 11)

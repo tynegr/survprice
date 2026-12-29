@@ -92,7 +92,7 @@ def empirical_curve(
     count_periods: bool,
     binning: Binning,
     n_bins: int,
-    min_exposure: float,
+    min_exposure: float | None,
     monotonic: bool,
     floor: float = FLOOR,
 ) -> tuple[pd.DataFrame, tuple[Array, ...] | None]:
@@ -108,13 +108,15 @@ def empirical_curve(
         curve["demand"] = curve["quantity"] / curve["exposure"]
     if not np.isfinite(curve.to_numpy()).all():
         raise FloatingPointError("Nonfinite aggregated price, exposure or demand.")
-    valid = curve["exposure"] >= min_exposure
+    valid = curve["exposure"] >= (0 if min_exposure is None else min_exposure)
     if valid.sum() < 2:
         raise ValueError("Need at least two price bins meeting min_exposure.")
     curve["is_valid"] = valid
-    peak = curve["demand"].max()
+    peak = curve.loc[valid, "demand"].max()
     if peak == 0:
-        raise ValueError("Need positive sales to estimate relative demand.")
+        raise ValueError(
+            "Need positive sales in the eligible bins to estimate relative demand."
+        )
     curve["empirical_survival"] = curve["demand"] / peak
     curve["isotonic_survival"] = np.nan
     if monotonic:

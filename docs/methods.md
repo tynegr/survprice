@@ -31,7 +31,8 @@ Use one row per period, `time`, or explicit `exposure` as described in
 by summing counts and exposure. For [bootstrap intervals](plotting.md#bootstrap-confidence-intervals),
 keep the independent observations within each price. Grouping different prices approximates
 their responses by the response at the bin mean. Use `binning="exact"`
-for a fixed price list. The default `min_exposure=2` applies to both methods.
+for a fixed price list. Both methods keep all bins by default. Set a positive
+`min_exposure` to exclude bins with less exposure.
 When visits have a binary outcome, see [conversion rates](conversion.md).
 A Poisson count has no upper bound at the number of visits.
 

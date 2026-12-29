@@ -68,6 +68,9 @@ result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="da
 This example uses synthetic data. Historical sales alone cannot establish
 the causal effect of a price change.
 
+By default, every price bin enters the fit. Use `min_exposure=2` for the
+0.1.0a4 filter or choose a threshold in your own exposure units.
+
 For fixed price lists and experiments, keep the default `binning="exact"`.
 For frequent small price changes, consider
 `binning="auto"`. See [how to group prices](docs/estimation.md#how-should-i-group-prices).
