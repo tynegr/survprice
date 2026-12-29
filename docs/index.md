@@ -7,6 +7,7 @@ prepend: PYPI.md
 ## Where to start
 
 - **I have sales data.** [Fit a curve](estimation.md) and check which prices contributed to the estimate.
+- **Some prices have zero sales.** [Choose between log least squares and Poisson estimation](methods.md).
 - **I have visits and purchases.** [Estimate the price elasticity of conversion](conversion.md) when traffic varies by price.
 - **I track another metric.** [Check whether the model fits your metric](conversion.md#which-other-metrics-can-i-use) and choose the right denominator.
 - **How is elasticity calculated?** [Derive the fitted rate and elasticity](mathematics.md) from four observed prices.

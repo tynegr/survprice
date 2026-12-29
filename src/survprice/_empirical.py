@@ -68,6 +68,7 @@ def empirical_curve(
     n_bins: int,
     min_exposure: float,
     monotonic: bool,
+    floor: float = FLOOR,
 ) -> pd.DataFrame:
     """Pool repeated prices, then project eligible relative demand onto decreasing curves."""
     groups = _groups(rows["price"].to_numpy(), binning, n_bins)
@@ -100,5 +101,5 @@ def empirical_curve(
             weights=curve.loc[valid, "exposure"].to_numpy(),
             increasing=False,
         )
-        curve.loc[valid, "isotonic_survival"] = np.clip(pooled.x, FLOOR, 1)
+        curve.loc[valid, "isotonic_survival"] = np.clip(pooled.x, floor, 1)
     return curve

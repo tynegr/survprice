@@ -70,6 +70,14 @@ For fixed price lists and experiments, keep each price separate with
 `binning="auto"`. See [how to group prices](docs/estimation.md#how-should-i-group-prices).
 The development version defaults to `exact`. The 0.1.0a3 release above uses `auto`.
 
+### What if some prices have zero sales?
+
+Keep periods when the product was available and nobody bought it. For
+integer sales counts the development version adds `PriceSurvival(method="poisson")`.
+It uses the actual counts and exposure, including zeros. See the
+[pizza example and method guide](docs/methods.md) before choosing a fit.
+The default remains log least squares with isotonic regression.
+
 ### Can I estimate the price elasticity of conversion?
 
 Yes. Pass the count of visits with a purchase as `quantity` and all eligible

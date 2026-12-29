@@ -1,15 +1,19 @@
 """Public interface for estimating a price response from historical sales."""
 
 from dataclasses import dataclass, field
+from typing import Literal
 
 import numpy as np
 import pandas as pd
 
 from ._empirical import FLOOR, Binning, empirical_curve, observations
 from ._fitting import Family, fit_curve
+from ._poisson import fit_poisson
 from .distributions import Exponential, Uniform
 from .distributions._base import Array, positive, required
 from .result import Diagnostics, PriceSurvivalResult
+
+Method = Literal["log_ls", "poisson"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -30,8 +34,12 @@ class PriceSurvival:
     n_bins : int, optional
         Target bin count for grouped prices and the threshold for "auto".
         Default 8. Does not limit the number of bins in "exact" mode.
+    method : {"log_ls", "poisson"}, optional
+        Fit log demand by weighted least squares (default) or integer counts
+        by Poisson maximum likelihood with exposure.
     monotonic : bool, optional
-        Apply exposure-weighted decreasing isotonic regression by default.
+        Use isotonic values as the log fit target (default for log_ls).
+        Poisson uses raw counts and accepts only False or omission.
     min_exposure : float, optional
         Minimum exposure per eligible bin. Default 2.
     """
@@ -39,7 +47,8 @@ class PriceSurvival:
     distribution: Family = field(default_factory=Exponential)
     binning: Binning = "exact"
     n_bins: int = 8
-    monotonic: bool = True
+    method: Method = "log_ls"
+    monotonic: bool | None = None
     min_exposure: float = 2
 
     def __post_init__(self) -> None:
@@ -49,8 +58,14 @@ class PriceSurvival:
             raise ValueError("binning must be auto, exact, quantile or uniform.")
         if not isinstance(self.n_bins, int) or self.n_bins < 2:
             raise ValueError("n_bins must be an integer of at least two.")
-        if not isinstance(self.monotonic, bool):
+        if self.method not in ("log_ls", "poisson"):
+            raise ValueError("method must be log_ls or poisson.")
+        if self.monotonic is None:
+            object.__setattr__(self, "monotonic", self.method == "log_ls")
+        elif not isinstance(self.monotonic, bool):
             raise ValueError("monotonic must be a boolean.")
+        if self.method == "poisson" and self.monotonic:
+            raise ValueError("Poisson fits raw counts. Omit monotonic or set monotonic=False.")
         required(positive(self.min_exposure, "min_exposure"))
 
     def fit(
@@ -93,22 +108,30 @@ class PriceSurvival:
         exposure: str | None,
     ) -> "_PreparedCurve":
         rows = observations(data, price, quantity, time, exposure)
+        poisson = self.method == "poisson"
+        if poisson and (rows["quantity"] % 1 != 0).any():
+            raise ValueError("Poisson requires integer counts in every quantity row.")
         curve = empirical_curve(
             rows,
             count_periods=time is not None,
             binning=self.binning,
             n_bins=self.n_bins,
             min_exposure=self.min_exposure,
-            monotonic=self.monotonic,
+            monotonic=poisson or bool(self.monotonic),
+            floor=0.0 if poisson else FLOOR,
         )
         eligible = curve.loc[curve["is_valid"]]
         prices = eligible["price"].to_numpy()
-        target = "isotonic_survival" if self.monotonic else "empirical_survival"
-        y = np.log(np.maximum(eligible[target].to_numpy(), FLOOR))
+        if poisson:
+            y = eligible["quantity"].to_numpy()
+        else:
+            target = "isotonic_survival" if self.monotonic else "empirical_survival"
+            y = np.log(np.maximum(eligible[target].to_numpy(), FLOOR))
         return _PreparedCurve(
             curve=curve,
             prices=prices,
-            log_target=y,
+            method=self.method,
+            target=y,
             exposure=eligible["exposure"].to_numpy(),
             n_observations=len(rows),
             n_unique_prices=int(rows["price"].round(2).nunique()),
@@ -117,18 +140,24 @@ class PriceSurvival:
 
 @dataclass(frozen=True)
 class _PreparedCurve:
-    """Shared observations and log-scale target for one or more fits."""
+    """Shared observations and method-specific target for one or more fits."""
 
     curve: pd.DataFrame
     prices: Array
-    log_target: Array
+    method: Method
+    target: Array
     exposure: Array
     n_observations: int
     n_unique_prices: int
 
     def fit(self, family: Family) -> PriceSurvivalResult:
+        poisson = None
         with np.errstate(over="raise", invalid="raise", divide="raise"):
-            fitted, r2 = fit_curve(family, self.prices, self.log_target, self.exposure)
+            if self.method == "poisson":
+                poisson = fit_poisson(family, self.prices, self.target, self.exposure)
+                fitted, r2 = poisson.distribution, None
+            else:
+                fitted, r2 = fit_curve(family, self.prices, self.target, self.exposure)
 
         curve = self.curve.copy()
         all_prices = curve["price"].to_numpy()
@@ -150,5 +179,9 @@ class _PreparedCurve:
             monotonicity=float(1 - np.maximum(changes, 0).sum() / np.abs(changes).sum()),
             sign_consistency=float(np.mean(changes < 0)),
             fit_r2=r2,
+            method=self.method,
+            log_likelihood=poisson.log_likelihood if poisson else None,
+            deviance=poisson.deviance if poisson else None,
+            aic=poisson.aic if poisson else None,
         )
         return PriceSurvivalResult(fitted, curve, (low, high), diagnostics, reference)

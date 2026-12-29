@@ -50,11 +50,25 @@ The Pareto minimum defaults to the lowest eligible price and must be
 positive. Tell the reader which parameters were supplied. Inspect
 `fit.curve` and report excluded bins, zero sales and any extrapolation.
 By default only bins with at least two exposure units enter the fit.
-The log fit uses exposure weights and a survival floor of 0.000001.
+The default `method="log_ls"` uses exposure weights and a survival floor of
+0.000001. Set `monotonic=False` to skip pooling before the log fit.
+
+For integer sales counts, especially with zeros, consider `method="poisson"`
+on either `PriceSurvival` or `compare_distributions`. Use the original totals
+and the actual exposure. Omit `monotonic` or pass `False`. The isotonic
+curve is diagnostic only. Keep zero counts for available periods and
+exclude stockouts. The Poisson likelihood does not enforce a limit of
+one purchase per visit. Use the log fit for continuous metrics.
+
+Report `diagnostics.method`. For Poisson report `log_likelihood`, `deviance`
+and `aic` from the diagnostics. Compare AIC only within the same count
+data, bins and exposures. For log fits report `fit_r2`. Preserve missing
+metrics as JSON nulls. A step, flat or limiting curve can leave the
+parameters unidentified. Return that reason without inventing a slope.
 
 Fitted survival is relative to the lowest bin mean. Avoid interpreting it as
-purchase probability. Report the price range, assumptions and log-scale
-fit R² with the estimate. An association in historical sales does not
+purchase probability. Report the price range and assumptions with
+the estimate. An association in historical sales does not
 establish causation. If the fit fails, describe the input or identification
 problem. Never silently switch distributions or reduce the exposure threshold.
 

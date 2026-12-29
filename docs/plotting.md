@@ -55,6 +55,10 @@ assert len(figure.axes) == 4
 - **Exposure** shows the amount of evidence at each bin mean in the units
   supplied to the fit. Hatched bars mark bins excluded by `min_exposure`.
 
+For [Poisson fits](methods.md), the overview reports deviance. The isotonic
+steps are a visual diagnostic. Uniform survival can reach zero inside the
+observed range, so the elasticity and hazard lines stop before the cutoff.
+
 Fitted curves stay within the eligible price range. Excluded observations
 remain visible in the survival and exposure panels. The Pareto threshold
 uses the right-hand derivative described in the [model guide](distributions.md).

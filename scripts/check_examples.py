@@ -78,6 +78,7 @@ def main() -> None:
             "docs/conversion.md",
             "docs/distributions.md",
             "docs/estimation.md",
+            "docs/methods.md",
             "survprice/agents.md",
         }
     )

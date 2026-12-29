@@ -14,8 +14,8 @@ from . import _plotting
 from ._empirical import Binning
 from ._fitting import Family, free_parameters
 from .distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
-from .distributions._base import Result, finite
-from .model import PriceSurvival
+from .distributions._base import Result, finite, required
+from .model import Method, PriceSurvival
 from .result import PriceSurvivalResult
 
 if TYPE_CHECKING:
@@ -50,10 +50,12 @@ class DistributionComparison:
         """Return one row per requested family, optionally evaluated at a scalar price.
 
         The parameter count excludes fixed values and the free demand intercept.
-        Weighted R² is computed in log space against the shared fitting target.
+        Log fits report weighted R². Poisson fits report log likelihood,
+        deviance and AIC. The latter counts the demand scale too.
         Failed fits have a reason in the error column and no estimated values.
         """
         price = finite(price, "price")
+        poisson = next(iter(self.results.values())).diagnostics.method == "poisson"
         rows = []
         for name, count in self._free_counts.items():
             fit = self.results.get(name)
@@ -64,9 +66,25 @@ class DistributionComparison:
                 "params": fit.params if fit else None,
                 "error": self.errors.get(name),
             }
+            if poisson:
+                row.update(
+                    method="poisson",
+                    log_likelihood=fit.diagnostics.log_likelihood if fit else None,
+                    deviance=fit.diagnostics.deviance if fit else None,
+                    aic=fit.diagnostics.aic if fit else None,
+                )
             if price is not None:
                 row["price"] = price
-                row["elasticity"] = fit.elasticity(price) if fit else None
+                if (
+                    poisson
+                    and fit
+                    and isinstance(fit.distribution, Uniform)
+                    and price >= required(fit.distribution.upper)
+                ):
+                    row["elasticity"] = None
+                    row["error"] = "Elasticity is undefined at or above the Uniform cutoff."
+                else:
+                    row["elasticity"] = fit.elasticity(price) if fit else None
             rows.append(row)
         return pd.DataFrame(rows).set_index("distribution")
 
@@ -93,7 +111,8 @@ def compare_distributions(
     distributions: Sequence[Family] | None = None,
     binning: Binning = "exact",
     n_bins: int = 8,
-    monotonic: bool = True,
+    method: Method = "log_ls",
+    monotonic: bool | None = None,
     min_exposure: float = 2,
 ) -> DistributionComparison:
     """Fit multiple families to a common empirical price curve.
@@ -113,6 +132,8 @@ def compare_distributions(
     binning : {"exact", "auto", "quantile", "uniform"}, optional
         Default "exact" keeps one bin per price rounded to two decimals.
         Use "auto" to switch to quantiles above n_bins distinct rounded prices.
+    method : {"log_ls", "poisson"}, optional
+        Fit log demand or use the Poisson likelihood of the same eligible counts.
     n_bins, monotonic, min_exposure
         Shared preprocessing options with the same defaults as PriceSurvival.
 
@@ -141,7 +162,11 @@ def compare_distributions(
         raise ValueError("Supply at least one distribution.")
 
     estimator = PriceSurvival(
-        binning=binning, n_bins=n_bins, monotonic=monotonic, min_exposure=min_exposure
+        binning=binning,
+        n_bins=n_bins,
+        method=method,
+        monotonic=monotonic,
+        min_exposure=min_exposure,
     )
     prepared = estimator._prepare(data, price, quantity, time, exposure)
     results = {}
