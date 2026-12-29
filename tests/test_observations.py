@@ -71,6 +71,7 @@ def test_quantile_ties_keep_all_sales() -> None:
         ({"binning": "missing"}, "binning"),
         ({"n_bins": 1}, "n_bins"),
         ({"monotonic": 1}, "monotonic"),
+        ({"method": "invalid"}, "method"),
         ({"min_exposure": -1}, "min_exposure"),
     ],
 )

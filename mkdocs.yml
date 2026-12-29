@@ -19,6 +19,7 @@ theme:
 nav:
   - Overview: index.md
   - Fitting sales history: estimation.md
+  - Choosing an estimation method: methods.md
   - Conversion rates: conversion.md
   - Choosing a demand curve: distributions.md
   - Mathematical derivation: mathematics.md

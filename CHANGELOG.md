@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fit sales counts with `method="poisson"` in `PriceSurvival` and
+  `compare_distributions` for all six families. The likelihood uses exposure
+  and observed zeros directly. Diagnostics include log likelihood, deviance
+  and AIC. The default remains `log_ls` with isotonic regression.
+
 - `PriceSurvival` and `compare_distributions` now default to `binning="exact"`.
   Each price rounded to two decimals gets its own bin, even above `n_bins`.
   This can change elasticity estimates or leave too few bins meeting

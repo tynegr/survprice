@@ -106,6 +106,8 @@ def _prices(fit: PriceSurvivalResult) -> Array:
 
 def _line(ax: Axes, fit: PriceSurvivalResult, metric: Metric, *, compare: bool) -> Line2D:
     prices = _prices(fit)
+    if isinstance(fit.distribution, Uniform) and metric in ("hazard", "elasticity"):
+        prices = prices[prices < required(fit.distribution.upper)]
     values = np.asarray(getattr(fit, metric)(prices))
     finite = np.isfinite(values)
     color, style = _STYLES[type(fit.distribution)] if compare else (_ACCENT, "-")
@@ -136,7 +138,9 @@ def _survival_points(ax: Axes, fit: PriceSurvivalResult) -> None:
             where="mid",
             color=_AMBER,
             linewidth=1.65,
-            label="Isotonic",
+            label="Isotonic (diagnostic)"
+            if fit.diagnostics.method == "poisson"
+            else "Isotonic",
             zorder=1.8,
         )
     ax.scatter(
@@ -217,7 +221,10 @@ def overview(fit: PriceSurvivalResult) -> Figure:
     )
     count = fit.diagnostics.n_valid_bins
     used = f"{count} of {len(fit.curve)} bins used"
-    details = f"{used}    ·    Log-scale R² {fit.diagnostics.fit_r2:.3f}"
+    if fit.diagnostics.deviance is not None:
+        details = f"{used}    ·    Poisson deviance {fit.diagnostics.deviance:.3f}"
+    else:
+        details = f"{used}    ·    Log-scale R² {required(fit.diagnostics.fit_r2):.3f}"
     _heading(fig, f"{type(fit.distribution).__name__} price response", details)
     for metric, ax in zip(_TITLES, grid.flat, strict=True):
         panel(fit, metric, ax)

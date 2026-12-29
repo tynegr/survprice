@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import asdict, dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import pandas as pd
@@ -25,7 +25,12 @@ class ExtrapolationWarning(UserWarning):
 
 @dataclass(frozen=True)
 class Diagnostics:
-    """Counts, empirical monotonicity and weighted log-scale goodness of fit."""
+    """Empirical diagnostics and method-specific fit statistics.
+
+    Log least squares reports fit_r2. Poisson reports the full grouped
+    log likelihood, deviance and AIC including the estimated demand scale.
+    Statistics that do not apply to a method are None.
+    """
 
     n_observations: int
     n_unique_prices: int
@@ -33,7 +38,11 @@ class Diagnostics:
     price_span: float | None
     monotonicity: float
     sign_consistency: float
-    fit_r2: float
+    fit_r2: float | None
+    method: Literal["log_ls", "poisson"] = "log_ls"
+    log_likelihood: float | None = None
+    deviance: float | None = None
+    aic: float | None = None
 
 
 @dataclass(frozen=True)

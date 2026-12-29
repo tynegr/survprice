@@ -19,6 +19,11 @@ reduces demand by the same percentage under that assumption. If you expect
 a different pattern, [choose a curve](distributions.md) or
 [compare several](#compare-distributions-on-one-history).
 
+This guide uses the default `method="log_ls"`. For sales counts, especially
+when some prices had no purchases, see [choosing an estimation method](methods.md).
+The Poisson fit uses the same grouping and exposure rules but fits the
+counts directly. Its isotonic curve is for inspection only.
+
 ```python
 import pandas as pd
 
@@ -209,7 +214,7 @@ exposure at each price.
 3. For each bin divide total units by exposure w to obtain demand D.
    Empirical survival is D / max(D) across all bins. Keep bins below
    `min_exposure` (default 2) in the table but exclude them from estimation.
-4. Fit a nonincreasing sequence to the eligible empirical values by
+4. For the default log fit, fit a nonincreasing sequence to the eligible empirical values by
    [weighted isotonic regression](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.isotonic_regression.html).
    The pool adjacent violators algorithm minimizes the sum of squared
    deviations weighted by w. With `monotonic=False` use the empirical
@@ -234,7 +239,7 @@ the lowest eligible bin price. Supply a positive minimum if that price is zero.
 The other models use [SciPy least squares](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html)
 on the centered residuals. The solution may be a local minimum.
 All parameter domains follow the [distribution definitions](distributions.md).
-The uniform cutoff must exceed all eligible bin prices.
+For log least squares the uniform cutoff must exceed all eligible bin prices.
 
 Omit a parameter to estimate it. Supply it to hold it fixed. A free
 intercept requires at least one more eligible bin than free parameters,
@@ -287,7 +292,7 @@ response and `demand_ratio(p, q)` for a finite price change. For two
 distinct prices the midpoint arc elasticity divides the change in demand
 relative to average demand by the change in price relative to average price.
 
-`result.diagnostics.fit_r2` uses weighted log residuals and the fitted
+For log least squares, `result.diagnostics.fit_r2` uses weighted log residuals and the fitted
 intercept. It measures agreement with the smoothing target. It can be
 negative for a poor fit and says nothing about causal effects. Monotonicity
 is one minus the share of total absolute empirical change due to increases.
@@ -346,10 +351,10 @@ for a small change around 100 and a larger move to 110. A higher training
 R² alone cannot tell you which model will be closer.
 
 `compare_distributions` accepts the same column names as `PriceSurvival.fit`
-and the same `binning`, `n_bins`, `min_exposure` and `monotonic` options as
-the estimator. It constructs one set of bins, eligibility flags, exposure
-weights and log targets. Each family estimates its own free intercept and
-parameters using the objective above. The summary keeps the requested
+and the same `method`, `binning`, `n_bins`, `min_exposure` and `monotonic` options as
+the estimator. It constructs one set of bins, eligibility flags, exposures
+and targets. Each family estimates its own demand scale and free
+parameters with the selected method. The summary keeps the requested
 order and reports each model's parameters and fitting errors. The
 `n_free_params` column counts
 estimated distribution parameters only. It excludes the intercept, fixed

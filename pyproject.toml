@@ -84,9 +84,11 @@ fail_under = 95
 source-include = [
     "README.md",
     "scripts/check_examples.py",
+    "scripts/compare_estimators.py",
     "docs/exponential.md",
     "docs/distributions.md",
     "docs/estimation.md",
+    "docs/methods.md",
     "docs/conversion.md",
     "docs/mathematics.md",
     "docs/plotting.md",
