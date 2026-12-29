@@ -8,7 +8,7 @@ import numpy as np
 from ._fitting import FLOOR, Family, fit_curve, pooled_survival
 from ._poisson import fit_poisson
 from .distributions import Uniform
-from .distributions._base import Array, log_relative, required
+from .distributions._base import Array, Result, _result, log_relative, required
 
 
 def revenue_change(model: Family, prices: Array, reference: float) -> Array:
@@ -19,12 +19,19 @@ def revenue_change(model: Family, prices: Array, reference: float) -> Array:
 
 
 @dataclass(frozen=True)
-class Band:
-    lower: Array
-    upper: Array
-    level: float
+class ConfidenceInterval:
+    """Pointwise percentile bounds with the original price shape.
+
+    Scalar inputs yield floats. Successful counts refits across the full
+    design. Bounds may be missing at individual prices with limited support.
+    """
+
+    lower: Result
+    upper: Result
+    confidence_level: float
     successful: int
     attempts: int
+    random_state: int | None
 
 
 @dataclass
@@ -88,8 +95,11 @@ def interval(
     level: float,
     attempts: int,
     reference: float | None = None,
-) -> Band:
+    random_state: int | None = None,
+) -> ConfidenceInterval:
     """Evaluate point elasticity or relative revenue within each successful refit."""
+    shape = prices.shape
+    prices = prices.ravel()
     values = np.full((len(models), len(prices)), np.nan)
     for row, model in zip(values, models, strict=True):
         try:
@@ -112,4 +122,11 @@ def interval(
     bounds = np.full((2, len(prices)), np.nan)
     tail = (1 - level) / 2
     bounds[:, valid] = np.nanquantile(values[:, valid], [tail, 1 - tail], axis=0)
-    return Band(bounds[0], bounds[1], level, len(models), attempts)
+    return ConfidenceInterval(
+        _result(bounds[0].reshape(shape)),
+        _result(bounds[1].reshape(shape)),
+        level,
+        len(models),
+        attempts,
+        random_state,
+    )

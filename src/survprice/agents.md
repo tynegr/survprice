@@ -131,6 +131,22 @@ held out of fitting. If the data cannot distinguish the models, report
 the estimates side by side. Avoid selecting a winner from training R²
 or assigning a confidence level to the spread between models.
 
+## Report numerical uncertainty and revenue
+
+Use `ci = fit.elasticity_interval(price, random_state=42)` for a 95%
+pointwise interval with 1,000 draws by default. Check
+`fit.summary()["bootstrap_available"]` and confirm independence first.
+Report `ci.lower`, `ci.upper`, `ci.confidence_level`, `ci.random_state`,
+`ci.successful` and `ci.attempts`. For arrays, encode unsupported NaN
+bounds as JSON null with an explanation. The fit count can exceed the
+number of draws supporting one price. See the resampling rules below.
+
+For quantities sold, `fit.revenue_change(from_price, to_price)` returns
+percent change at equal exposure. A value of −5 means a 5% decrease.
+Use a positive starting price inside the fitted range with positive
+demand. Confirm the price is per sold unit before interpreting conversion
+counts as sales. These methods work without Matplotlib.
+
 ## Export a figure when requested
 
 The optional `plot` extra provides Matplotlib. Use `fit.plot()` for a single

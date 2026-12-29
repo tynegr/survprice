@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
-from ._bootstrap import Band, interval, revenue_change
+from ._bootstrap import ConfidenceInterval
 from ._fitting import relative_demand
 from .distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
-from .distributions._base import Array, finite, positive, required
+from .distributions._base import Array, required
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -120,26 +120,19 @@ def bands(
     n: int,
     seed: int | None,
     reference: float | None,
-) -> dict[Metric, Band]:
+) -> dict[Metric, ConfidenceInterval]:
     """Prepare both bands before creating or mutating any axes."""
     if level is None:
         return {}
-    level = required(finite(level, "confidence_level"))
-    if not 0 < level < 1:
-        raise ValueError("confidence_level must be strictly between 0 and 1.")
-    if fit._bootstrap is None:
-        raise ValueError(
-            "Bootstrap needs at least two independent rows or distinct periods at each "
-            "eligible price. Use exact prices and pass observations before aggregation."
-        )
     _pyplot()
-    draws = fit._bootstrap.draws(n, seed)
-    result: dict[Metric, Band] = {
-        "elasticity": interval(draws, _prices(fit, "elasticity"), level, n)
+    result: dict[Metric, ConfidenceInterval] = {
+        "elasticity": fit.elasticity_interval(
+            _prices(fit, "elasticity"), confidence_level=level, n_bootstrap=n, random_state=seed
+        )
     }
     if reference is not None:
-        result["revenue"] = interval(
-            draws, _prices(fit, "revenue", reference), level, n, reference
+        result["revenue"] = fit._interval(
+            _prices(fit, "revenue", reference), level, n, seed, reference
         )
     return result
 
@@ -151,12 +144,12 @@ def _line(
     *,
     compare: bool,
     reference: float | None = None,
-    band: Band | None = None,
+    band: ConfidenceInterval | None = None,
 ) -> Line2D:
     prices = _prices(fit, metric, reference)
     if metric == "revenue":
         base = required(reference)
-        values = revenue_change(fit.distribution, prices, base)
+        values = np.asarray(fit.revenue_change(base, prices))
         _note(ax, f"vs. price {base:g}")
         ax.axvline(base, color=_GRID, linewidth=1.2, zorder=1)
     elif metric == "survival":
@@ -171,7 +164,7 @@ def _line(
             color=_ACCENT,
             alpha=0.17,
             linewidth=0,
-            label=f"{band.level * 100:g}% pointwise CI · "
+            label=f"{band.confidence_level * 100:g}% pointwise CI · "
             f"{band.successful}/{band.attempts} fits",
         )
         ax.legend(
@@ -260,7 +253,7 @@ def panel(
     ax: Axes | None = None,
     *,
     reference: float | None = None,
-    band: Band | None = None,
+    band: ConfidenceInterval | None = None,
 ) -> Axes:
     """Draw a single response view without changing other axes."""
     ax = _axes(ax)
@@ -296,15 +289,8 @@ def overview(
     reference: float | None,
 ) -> Figure:
     """Show the fit and the exposure supporting it."""
-    reference = positive(reference, "reference_price")
     if reference is not None:
-        low, high = fit.price_range
-        if not low <= reference <= high:
-            raise ValueError("reference_price must be inside the fitted price range.")
-        if isinstance(fit.distribution, Uniform) and reference >= required(
-            fit.distribution.upper
-        ):
-            raise ValueError("reference_price must be below the Uniform cutoff.")
+        reference = fit._revenue_reference(reference, "reference_price")
     intervals = bands(fit, level, n, seed, reference)
     fig = _pyplot().figure(figsize=(12.5, 8.5), layout="none")
     grid = fig.add_gridspec(2, 2, height_ratios=(1, 1 if reference is not None else 0.65))

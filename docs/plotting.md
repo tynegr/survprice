@@ -72,7 +72,9 @@ uses the right-hand derivative described in the [model guide](distributions.md).
 With repeated observations at each price, call
 `fit.plot(confidence_level=0.95)` for a shaded band around point elasticity.
 For just that panel, use `fit.plot_elasticity(confidence_level=0.95)`.
-Leave out `confidence_level` to skip all resampling.
+Leave out `confidence_level` to skip all resampling. Use
+[`fit.elasticity_interval()` and `fit.revenue_change()`](estimation.md#get-numerical-intervals-and-revenue-changes)
+for numerical results without Matplotlib.
 
 Here a pizzeria tested five prices for 30 days each. The baseline pizza
 costs 500. Pass `reference_price=500` to add a fourth panel showing the estimated

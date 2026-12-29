@@ -332,6 +332,59 @@ zero sales. An omitted Pareto minimum comes from the eligible range and
 appears in `derived_params`. A fixed parameter stays fixed in every
 bootstrap draw, even when its value matches a fitted estimate.
 
+## Get numerical intervals and revenue changes
+
+With independent daily observations, request a pointwise percentile
+interval at one price or an array of prices. This reuses the same
+[bootstrap calculation](mathematics.md#pointwise-bootstrap-intervals)
+as the plots. Both numerical methods work without Matplotlib.
+
+```python
+import numpy as np
+import pandas as pd
+
+from survprice import PriceSurvival
+
+rng = np.random.default_rng(42)
+sales = pd.DataFrame(
+    {
+        "price": np.tile([300, 400, 500, 600, 700], 30),
+        "units": rng.poisson([22, 15, 10, 7, 4], size=(30, 5)).ravel(),
+    }
+)
+fit = PriceSurvival().fit(sales, price="price", quantity="units")
+ci = fit.elasticity_interval(500, confidence_level=0.95, random_state=42)
+{
+    "elasticity": round(fit.elasticity(500), 2),
+    "interval": (round(ci.lower, 2), round(ci.upper, 2)),
+    "successful": ci.successful,
+    "attempts": ci.attempts,
+    "revenue_change_pct": round(fit.revenue_change(500, 550), 2),
+}
+```
+
+```text
+{'elasticity': -1.92,
+ 'interval': (-2.15, -1.72),
+ 'successful': 1000,
+ 'attempts': 1000,
+ 'revenue_change_pct': -9.25}
+```
+
+The model estimates 9.25% less revenue at 550 for equal exposure. The
+interval describes elasticity at 500. Use a positive starting price with
+positive demand inside the fitted range. The destination can be an array.
+Revenue here assumes a unit price per item sold.
+
+Each eligible price needs at least two independent rows or periods.
+An aggregate for 30 days cannot supply the day-to-day variation. Use
+`n_bootstrap` to change the default 1,000 draws. Fix `random_state` to
+reproduce them. The last set of draws is shared with plots at the same
+count and seed. `successful` counts fitted models. Some draws can have
+undefined elasticity near a Uniform cutoff. Where fewer than 90% of all
+draws support a price, the bounds are NaN. If no price meets this rule,
+the call raises `ValueError`.
+
 ## Compare distributions on one history
 
 Fit several families to the same observations to check how much the
