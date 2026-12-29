@@ -1,14 +1,13 @@
 [project]
 name = "survprice"
 version = "0.1.0a3"
-description = "Estimate price elasticity in Python using survival analysis"
+description = "Price elasticity in Python. Use survival analysis to estimate how demand, conversion, or other metrics respond to price changes."
 authors = [{ name = "Egor Tishchenko" }]
 readme = "PYPI.md"
 keywords = [
     "price elasticity",
     "price elasticity of demand",
     "conversion rate",
-    "customer retention",
     "demand curve fitting",
     "willingness to pay",
     "survival analysis",
