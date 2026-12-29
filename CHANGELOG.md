@@ -1,26 +1,36 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a3 — 2026-12-29
 
-- Copy any README or guide example directly into a notebook cell. CI checks
-  the code, expected results and plots against the installed wheel.
-- Plot fitted survival, point elasticity, hazard and exposure with the optional
-  Matplotlib extra. Compare distributions side by side or draw individual panels
-  on existing axes.
+This alpha adds estimation from historical data. Pass sales and days
+available to model daily demand, or converted visits and eligible visits
+to model conversion. The known-rate exponential model from 0.1.0a1 still
+works without historical data.
+
+### Estimation and model comparison
+
+- Fit six distributions with `PriceSurvival.fit`. Omit parameters to
+  estimate them or supply values to hold them fixed.
+- Use Uniform, Pareto, Logistic, Weibull and LogLogistic with the same
+  scalar and array methods as Exponential.
 - Compare distributions on the same sales history with `compare_distributions`.
   Inspect each fit, compare point elasticities at one or more prices, and
   see which families could not be estimated and why.
-- Fit all six distributions to historical sales through `PriceSurvival.fit`.
-  Omit parameters to estimate them and supply values to hold them fixed.
-- Add price binning, exposure normalization, weighted isotonic regression
-  and log-scale fitting with a free intercept. Estimation uses pandas and SciPy.
-- Expose per-bin curves, diagnostics, relative survival, point and midpoint
-  arc elasticity, and extrapolation warnings. Include an offline JSON example.
+- Group prices into bins, normalize by exposure, smooth with weighted
+  isotonic regression and fit on a log scale with a free intercept.
+- Inspect per-bin curves, diagnostics, relative survival, point and midpoint
+  arc elasticity, and extrapolation warnings.
 
-- Add Uniform, Pareto, Logistic, Weibull, and LogLogistic models with the same
-  scalar and array methods as Exponential.
-- Document parameter units, price boundaries, and differences between curves
-  with identical local elasticity.
+### Installation, plotting and examples
+
+- Fitting adds pandas and SciPy as required dependencies alongside NumPy.
+  Python 3.11 or later is required.
+- Install the optional `plot` extra for Matplotlib figures. Plot fitted
+  survival, elasticity, hazard and exposure, or compare curves side by side.
+- Run the [documentation](https://tynegr.github.io/survprice/) examples
+  as standalone notebook cells. The guides cover parameter units, price
+  boundaries and models that share a local elasticity but predict different
+  changes in demand. The bundled agent guide includes an offline JSON example.
 
 ## 0.1.0a1
 

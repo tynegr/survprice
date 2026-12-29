@@ -5,8 +5,13 @@ description: Visualize observed sales, fitted survival, elasticity and exposure 
 
 # Plot demand curves and price elasticity in Python
 
-Install the plotting extra with `pip install "survprice[plot]"` when using a
-release that includes these methods. From a checkout run `uv sync --extra plot`.
+Install the plotting extra with Python 3.11 or later.
+
+```sh
+python -m pip install "survprice[plot]==0.1.0a3"
+```
+
+From a checkout, run `uv sync --extra plot`.
 Matplotlib is optional. Plotting uses the fitted results in memory and never
 refits a distribution, changes the global style or calls `show()`.
 Each block runs in its own notebook cell. In a script, call
