@@ -6,8 +6,9 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 
-from ._empirical import FLOOR, Binning, empirical_curve, observations
-from ._fitting import Family, fit_curve
+from ._bootstrap import Bootstrap
+from ._empirical import Binning, empirical_curve, observations
+from ._fitting import FLOOR, Family, fit_curve
 from ._poisson import fit_poisson
 from .distributions import Exponential, Uniform
 from .distributions._base import Array, positive, required
@@ -111,7 +112,7 @@ class PriceSurvival:
         poisson = self.method == "poisson"
         if poisson and (rows["quantity"] % 1 != 0).any():
             raise ValueError("Poisson requires integer counts in every quantity row.")
-        curve = empirical_curve(
+        curve, units = empirical_curve(
             rows,
             count_periods=time is not None,
             binning=self.binning,
@@ -129,6 +130,8 @@ class PriceSurvival:
             y = np.log(np.maximum(eligible[target].to_numpy(), FLOOR))
         return _PreparedCurve(
             curve=curve,
+            units=units,
+            monotonic=bool(self.monotonic),
             prices=prices,
             method=self.method,
             target=y,
@@ -143,6 +146,8 @@ class _PreparedCurve:
     """Shared observations and method-specific target for one or more fits."""
 
     curve: pd.DataFrame
+    units: tuple[Array, ...] | None
+    monotonic: bool
     prices: Array
     method: Method
     target: Array
@@ -184,4 +189,17 @@ class _PreparedCurve:
             deviance=poisson.deviance if poisson else None,
             aic=poisson.aic if poisson else None,
         )
-        return PriceSurvivalResult(fitted, curve, (low, high), diagnostics, reference)
+        bootstrap = None
+        if self.units is not None:
+            excluded = curve.loc[~curve["is_valid"], "demand"].to_numpy()
+            bootstrap = Bootstrap(
+                family,
+                self.prices,
+                self.units,
+                self.method == "poisson",
+                self.monotonic,
+                float(excluded.max(initial=0.0)),
+            )
+        return PriceSurvivalResult(
+            fitted, curve, (low, high), diagnostics, reference, bootstrap
+        )

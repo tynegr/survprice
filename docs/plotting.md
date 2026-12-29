@@ -11,9 +11,11 @@ Install the plotting extra with Python 3.11 or later.
 python -m pip install "survprice[plot]==0.1.0a3"
 ```
 
-From a checkout, run `uv sync --extra plot`.
-Matplotlib is optional. Plotting uses the fitted results in memory and never
-refits a distribution, changes the global style or calls `show()`.
+From a checkout, run `uv sync --extra plot`. The bootstrap and revenue
+options below require the development version.
+Matplotlib is optional. Plotting uses the fitted results in memory and only
+refits when you request confidence intervals. It leaves the global style
+alone and never calls `show()`.
 Each block runs in its own notebook cell. In a script, call
 `matplotlib.pyplot.show()` to display the figures.
 
@@ -62,6 +64,74 @@ observed range, so the elasticity and hazard lines stop before the cutoff.
 Fitted curves stay within the eligible price range. Excluded observations
 remain visible in the survival and exposure panels. The Pareto threshold
 uses the right-hand derivative described in the [model guide](distributions.md).
+
+## Bootstrap confidence intervals
+
+With repeated observations at each price, call
+`fit.plot(confidence_level=0.95)` for a shaded band around point elasticity.
+For just that panel, use `fit.plot_elasticity(confidence_level=0.95)`.
+Leave out `confidence_level` to skip all resampling.
+
+Here a pizzeria tested five prices for 30 days each. The baseline pizza
+costs 500. Pass `reference_price=500` to replace hazard with the estimated
+percentage change in revenue at equal exposure. This works with or without
+intervals. Choose a positive price inside the fitted range where demand
+is positive.
+
+```python
+import numpy as np
+import pandas as pd
+
+from survprice import PriceSurvival
+
+rng = np.random.default_rng(42)
+prices = np.array([300, 400, 500, 600, 700])
+daily_sales = rng.poisson([22, 15, 10, 7, 4], size=(30, 5))
+sales = pd.DataFrame({"price": np.tile(prices, 30), "units": daily_sales.ravel()})
+
+fit = PriceSurvival().fit(sales, price="price", quantity="units")
+figure = fit.plot(confidence_level=0.95, reference_price=500, random_state=42)
+assert len(figure.axes) == 4
+assert figure.axes[1].collections and figure.axes[2].collections
+```
+
+![Bootstrap intervals for pizza price elasticity and the change in revenue relative to 500](images/bootstrap.png)
+
+The band estimates uncertainty at **one price at a time** under the chosen
+curve. The revenue band meets zero at 500 because each fitted curve is
+compared with itself. For another price, a band spanning zero means the
+data are compatible with either a gain or a loss. It does not predict
+tomorrow's sales or account for uncertainty about the choice of distribution.
+
+### What data do I need?
+
+- Supply independent, comparable observations. Without `time=`, each row
+  is a unit. With `exposure=`, the exposure travels with the quantity.
+  With `time=`, rows in the same period at one price form one unit.
+- Use at least two units at every eligible price. A single total for 30 days
+  contains no daily variation. Bins pooling multiple prices rounded to two
+  decimals are unsupported. Use `binning="exact"` for a fixed price test.
+- With few days or nearly identical observations, a band can be too narrow
+  or have zero width. Serial dependence, promotions or changes in traffic
+  mix can also make it misleading.
+
+### What gets recalculated?
+
+For each of 1,000 draws, SurvPrice samples with replacement separately at
+each eligible price, recomputes quantities and exposures, and refits the
+original family. Log least squares repeats isotonic pooling if enabled.
+Poisson uses the sampled counts, including zeros. Fixed parameters stay
+fixed. The legend reports successful fits. Fewer than 90% successful draws
+raise `ValueError`. Where fewer than 90% support a particular price the
+band stops, for example near a Uniform cutoff.
+
+To keep plotting optional, a fitted result with suitable data retains
+the quantity and exposure pairs needed for resampling. The first call
+can take seconds for nonlinear models. Set `n_bootstrap` to change the
+draw count and `random_state` to a nonnegative integer for reproducibility.
+The result caches the last set of refits for that count and seed, even
+when the seed is omitted. Changing the confidence level or reference price
+reuses them. See the [percentile calculation](mathematics.md#pointwise-bootstrap-intervals).
 
 ## Compare distributions
 

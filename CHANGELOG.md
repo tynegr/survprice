@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add optional pointwise bootstrap intervals to `plot()` and `plot_elasticity()`
+  for repeated observations at each price. Both fit methods reuse the same
+  resampling procedure. Pass `reference_price` to `plot()` to replace hazard
+  with percent change in expected revenue. Plain plots skip bootstrap refits.
+
 - Fit sales counts with `method="poisson"` in `PriceSurvival` and
   `compare_distributions` for all six families. The likelihood uses exposure
   and observed zeros directly. Diagnostics include log likelihood, deviance

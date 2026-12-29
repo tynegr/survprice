@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -11,6 +11,7 @@ import pandas as pd
 from numpy.typing import ArrayLike
 
 from . import _plotting
+from ._bootstrap import Bootstrap
 from ._fitting import Family
 from .distributions._base import Array, Result, _prices, _result
 
@@ -60,6 +61,7 @@ class PriceSurvivalResult:
     price_range: tuple[float, float]
     diagnostics: Diagnostics
     _reference: float
+    _bootstrap: Bootstrap | None = field(default=None, repr=False, compare=False)
 
     @property
     def params(self) -> dict[str, float]:
@@ -128,17 +130,50 @@ class PriceSurvivalResult:
         half_change = np.tanh(self.distribution._log_ratio(low, high) / 2)
         return _result(half_change * (1 + low / high) / ((high - low) / high))
 
-    def plot(self) -> Figure:
-        """Return a four-panel Matplotlib figure for the fitted price response."""
-        return _plotting.overview(self)
+    def plot(
+        self,
+        *,
+        confidence_level: float | None = None,
+        n_bootstrap: int = 1000,
+        random_state: int | None = None,
+        reference_price: float | None = None,
+    ) -> Figure:
+        """Return a four-panel Matplotlib figure for the fitted price response.
+
+        Parameters
+        ----------
+        confidence_level : float, optional
+            Draw pointwise percentile bands for elasticity and any revenue
+            change. Use a value between zero and one. Omit to skip resampling.
+            Each eligible price needs repeated independent rows or periods.
+        n_bootstrap : int, optional
+            Number of within-price resamples. Default 1000, minimum 2.
+        random_state : int, optional
+            Nonnegative seed. The most recent set of draws is reused for
+            the same count and seed, including when the seed is omitted.
+        reference_price : float, optional
+            Show percent change in expected revenue in place of hazard.
+            Supply a positive price in the fitted range with positive demand.
+        """
+        return _plotting.overview(
+            self, confidence_level, n_bootstrap, random_state, reference_price
+        )
 
     def plot_survival(self, *, ax: Axes | None = None) -> Axes:
         """Show observed, isotonic and fitted relative survival on new or supplied axes."""
         return _plotting.panel(self, "survival", ax)
 
-    def plot_elasticity(self, *, ax: Axes | None = None) -> Axes:
-        """Plot point elasticity and its unit threshold on new or supplied axes."""
-        return _plotting.panel(self, "elasticity", ax)
+    def plot_elasticity(
+        self,
+        *,
+        ax: Axes | None = None,
+        confidence_level: float | None = None,
+        n_bootstrap: int = 1000,
+        random_state: int | None = None,
+    ) -> Axes:
+        """Plot point elasticity with the same optional bootstrap band as plot()."""
+        bands = _plotting.bands(self, confidence_level, n_bootstrap, random_state, None)
+        return _plotting.panel(self, "elasticity", ax, band=bands.get("elasticity"))
 
     def plot_hazard(self, *, ax: Axes | None = None) -> Axes:
         """Plot the fitted hazard per price unit on new or supplied axes."""

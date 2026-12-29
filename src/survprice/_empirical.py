@@ -1,15 +1,15 @@
 """Turn one product's sales history into exposure-weighted price bins."""
 
+from collections.abc import Iterable
 from typing import Literal
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import isotonic_regression
 
+from ._fitting import FLOOR, pooled_survival
 from .distributions._base import Array
 
 Binning = Literal["auto", "exact", "quantile", "uniform"]
-FLOOR = 1e-6
 
 
 def _numbers(data: pd.DataFrame, name: str) -> Array:
@@ -60,6 +60,31 @@ def observations(
     return rows
 
 
+def _units(
+    rows: pd.DataFrame, indices: Iterable[np.ndarray], valid: np.ndarray, count_periods: bool
+) -> tuple[Array, ...] | None:
+    """Snapshot only eligible quantity/exposure pairs, without period identifiers."""
+    prices = rows["price"].round(2).to_numpy()
+    quantity = rows["quantity"].to_numpy()
+    exposure = rows["exposure"].to_numpy()
+    units = []
+    for idx, keep in zip(indices, valid, strict=True):
+        if not keep:
+            continue
+        if len(idx) < 2 or np.ptp(prices[idx]) > 0:
+            return None
+        if count_periods:
+            # A period selected twice counts twice even when its label is the same.
+            periods, labels = pd.factorize(exposure[idx])
+            if len(labels) < 2:
+                return None
+            totals = np.bincount(periods, weights=quantity[idx])
+            units.append(np.column_stack((totals, np.ones_like(totals))))
+        else:
+            units.append(np.column_stack((quantity[idx], exposure[idx])))
+    return tuple(units)
+
+
 def empirical_curve(
     rows: pd.DataFrame,
     *,
@@ -69,20 +94,16 @@ def empirical_curve(
     min_exposure: float,
     monotonic: bool,
     floor: float = FLOOR,
-) -> pd.DataFrame:
+) -> tuple[pd.DataFrame, tuple[Array, ...] | None]:
     """Pool repeated prices, then project eligible relative demand onto decreasing curves."""
-    groups = _groups(rows["price"].to_numpy(), binning, n_bins)
+    groups = rows.groupby(_groups(rows["price"].to_numpy(), binning, n_bins))
     # Pandas reducers differ in whether they warn on overflow. Check totals explicitly.
     with np.errstate(over="ignore", invalid="ignore"):
-        curve = (
-            rows.groupby(groups)
-            .agg(
-                price=("price", "mean"),
-                quantity=("quantity", "sum"),
-                exposure=("exposure", "nunique" if count_periods else "sum"),
-            )
-            .reset_index(drop=True)
-        )
+        curve = groups.agg(
+            price=("price", "mean"),
+            quantity=("quantity", "sum"),
+            exposure=("exposure", "nunique" if count_periods else "sum"),
+        ).reset_index(drop=True)
         curve["demand"] = curve["quantity"] / curve["exposure"]
     if not np.isfinite(curve.to_numpy()).all():
         raise FloatingPointError("Nonfinite aggregated price, exposure or demand.")
@@ -96,10 +117,12 @@ def empirical_curve(
     curve["empirical_survival"] = curve["demand"] / peak
     curve["isotonic_survival"] = np.nan
     if monotonic:
-        pooled = isotonic_regression(
+        curve.loc[valid, "isotonic_survival"] = pooled_survival(
             curve.loc[valid, "empirical_survival"].to_numpy(),
-            weights=curve.loc[valid, "exposure"].to_numpy(),
-            increasing=False,
+            curve.loc[valid, "exposure"].to_numpy(),
+            floor,
         )
-        curve.loc[valid, "isotonic_survival"] = np.clip(pooled.x, floor, 1)
-    return curve
+    units = None
+    if len(rows) >= 2 * valid.sum():
+        units = _units(rows, groups.indices.values(), valid.to_numpy(), count_periods)
+    return curve, units

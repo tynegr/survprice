@@ -3,12 +3,19 @@
 from dataclasses import asdict, replace
 
 import numpy as np
-from scipy.optimize import least_squares
+from scipy.optimize import isotonic_regression, least_squares
 
 from .distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
 from .distributions._base import Array, log_relative, required
 
 Family = Exponential | Logistic | LogLogistic | Pareto | Uniform | Weibull
+FLOOR = 1e-6
+
+
+def pooled_survival(values: Array, exposure: Array, floor: float) -> Array:
+    """Project relative demand onto a nonincreasing curve with exposure weights."""
+    pooled = isotonic_regression(values, weights=exposure, increasing=False)
+    return np.clip(pooled.x, floor, 1)
 
 
 def _center(values: Array, weights: Array) -> Array:
