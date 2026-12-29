@@ -12,6 +12,7 @@ about unmet demand. Promotions, changes in traffic and seasonal trends can
 confound the association between price and sales.
 
 If you count visits instead of days, see [price elasticity of conversion](conversion.md).
+If you have many distinct prices, [choose how to group them](#how-should-i-group-prices).
 
 `PriceSurvival()` starts with an exponential curve. Each equal price step
 reduces demand by the same percentage under that assumption. If you expect
@@ -132,19 +133,79 @@ the last price. Before relying on −0.95 at 110, check whether traffic,
 promotions or availability differed across prices. Pooling cannot separate
 those effects from the effect of price.
 
+## How should I group prices?
+
+Use **`exact`** for a price list or a price experiment. If 100 and 110 are
+two separate offers, you usually want to keep both. Use **`auto`** when
+prices vary frequently and nearby prices are interchangeable for your
+analysis. Grouping can help when each price has little exposure.
+
+Both `PriceSurvival` and `compare_distributions` default to `binning="exact"`
+in the development version. **Version 0.1.0a3 on PyPI defaults to `"auto"`.**
+Set `binning` explicitly to reproduce a result across versions. Passing
+`n_bins` alone leaves the default mode in place.
+
+| Mode | When to use it | How prices are grouped |
+| --- | --- | --- |
+| `exact` | Fixed prices, experiment arms or totals by price | One bin per distinct price rounded to two decimal places. `n_bins` does not limit the count. |
+| `auto` | Dynamic prices with many small variations | Use exact groups through `n_bins` distinct rounded prices (default 8), then switch to quantiles. |
+| `quantile` | You want roughly equal row counts per bin | Split the input rows by price quantiles. Ties can reduce the number of bins. |
+| `uniform` | You want equal price intervals | Divide the price range into equal widths. Exposure can vary across intervals. |
+
+### What changes at the ninth price?
+
+Here each of nine prices has two days of exposure. With `exact`, 100 and
+110 stay separate. With `auto` and the default `n_bins=8`, they share a bin
+at 105. The fit then uses their combined sales over four days.
+
+```python
+import pandas as pd
+
+from survprice import PriceSurvival
+
+sales = pd.DataFrame(
+    {
+        "price": [100, 110, 120, 130, 140, 150, 160, 170, 180],
+        "units": [90, 80, 70, 60, 50, 40, 30, 20, 10],
+        "days": [2] * 9,
+    }
+)
+columns = dict(price="price", quantity="units", exposure="days")
+exact = PriceSurvival(binning="exact").fit(sales, **columns)
+auto = PriceSurvival(binning="auto").fit(sales, **columns)
+
+{
+    "exact": exact.curve["price"].tolist(),
+    "auto": auto.curve["price"].tolist(),
+}
+```
+
+```text
+{'exact': [100.0, 110.0, 120.0, 130.0, 140.0, 150.0, 160.0, 170.0, 180.0],
+ 'auto': [105.0, 120.0, 130.0, 140.0, 150.0, 160.0, 170.0, 180.0]}
+```
+
+**Check exposure before fitting.** By default, each bin needs at least two
+exposure units. With one row per price and no exposure or time column,
+each exact bin has just one unit and the fit fails. Pass the actual days
+or visits represented by each row. Inspect `fit.curve["is_valid"]` to see
+which bins entered a successful fit.
+
+**Check the level of aggregation.** Quantiles use
+[input rows](https://pandas.pydata.org/docs/reference/api/pandas.qcut.html).
+With one row per visit, a popular price has more weight in the bin
+boundaries than it does with one row per price. If you switch between
+those two representations, use `exact` and preserve the totals and
+exposure at each price.
+
 ## From sales to a relative curve
 
 1. Use finite nonnegative prices and quantities. A row represents one
    exposure unit by default. With `time="week"`, count distinct nonmissing
    period labels within each bin. With `exposure="days"`, sum positive
    finite durations instead. Use one exposure convention per fit.
-2. Group prices by cents (two decimal places) for `binning="exact"`.
-   `"quantile"` uses [pandas.qcut](https://pandas.pydata.org/docs/reference/api/pandas.qcut.html)
-   on rows and drops duplicate edges. Ties can reduce the bin count.
-   `"uniform"` uses intervals of equal width. The default `"auto"` uses
-   exact groups for at most `n_bins` distinct rounded prices and quantiles
-   otherwise. The default target is eight bins. Represent a bin by the
-   arithmetic mean of its observed prices.
+2. [Group prices](#how-should-i-group-prices) before checking exposure.
+   Represent each bin by the arithmetic mean of its observed prices.
 3. For each bin divide total units by exposure w to obtain demand D.
    Empirical survival is D / max(D) across all bins. Keep bins below
    `min_exposure` (default 2) in the table but exclude them from estimation.

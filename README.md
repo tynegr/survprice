@@ -65,6 +65,11 @@ result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="da
 This example uses synthetic data. Historical sales alone cannot establish
 the causal effect of a price change.
 
+For fixed price lists and experiments, keep each price separate with
+`binning="exact"`. For frequent small price changes, consider
+`binning="auto"`. See [how to group prices](docs/estimation.md#how-should-i-group-prices).
+The development version defaults to `exact`. The 0.1.0a3 release above uses `auto`.
+
 ### Can I estimate the price elasticity of conversion?
 
 Yes. Pass the count of visits with a purchase as `quantity` and all eligible

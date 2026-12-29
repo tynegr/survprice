@@ -91,7 +91,7 @@ def compare_distributions(
     time: str | None = None,
     exposure: str | None = None,
     distributions: Sequence[Family] | None = None,
-    binning: Binning = "auto",
+    binning: Binning = "exact",
     n_bins: int = 8,
     monotonic: bool = True,
     min_exposure: float = 2,
@@ -110,7 +110,10 @@ def compare_distributions(
     distributions : sequence of distribution instances, optional
         By default fit all six families. Supply each family at most once.
         Any supplied parameter remains fixed.
-    binning, n_bins, monotonic, min_exposure
+    binning : {"exact", "auto", "quantile", "uniform"}, optional
+        Default "exact" keeps one bin per price rounded to two decimals.
+        Use "auto" to switch to quantiles above n_bins distinct rounded prices.
+    n_bins, monotonic, min_exposure
         Shared preprocessing options with the same defaults as PriceSurvival.
 
     Returns
