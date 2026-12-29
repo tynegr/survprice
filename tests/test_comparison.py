@@ -44,6 +44,22 @@ def test_default_comparison(sales: pd.DataFrame) -> None:
     pd.testing.assert_frame_equal(sales, original)
 
 
+def test_default_comparison_keeps_all_prices_and_allows_auto() -> None:
+    prices = np.arange(100, 190, 10)
+    data = pd.DataFrame({"p": prices, "q": 200 - prices, "days": 2})
+    models = [Exponential(), Pareto()]
+    default = compare_distributions(
+        data, price="p", quantity="q", exposure="days", distributions=models
+    )
+    auto = compare_distributions(
+        data, price="p", quantity="q", exposure="days", distributions=models, binning="auto"
+    )
+
+    for name in ("exponential", "pareto"):
+        np.testing.assert_array_equal(default.results[name].curve.price, prices)
+        assert auto.results[name].diagnostics.n_valid_bins == 8
+
+
 @pytest.mark.parametrize("monotonic", [True, False])
 def test_comparison_matches_individual_fits(monotonic: bool) -> None:
     data = pd.DataFrame(

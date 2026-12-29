@@ -70,6 +70,9 @@ inappropriate for that metric.
 
 - Use totals. SurvPrice divides the sum of events by the sum of exposures
   in each price bin. Passing rates as counts would divide by visits twice.
+- For a price experiment, use [exact price bins](estimation.md#how-should-i-group-prices)
+  to keep the tested prices separate. Quantile boundaries can change
+  when you aggregate visits into one row per price.
 - For conversion, count each eligible visit once and at most one success
   per visit. Keep the eligibility rule and conversion window fixed.
 - Check audience mix, acquisition channels and availability. Adjusting

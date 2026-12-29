@@ -22,11 +22,14 @@ class PriceSurvival:
         Estimate omitted parameters. Supplied values stay fixed. The default
         estimates an exponential rate. Pareto fixes its omitted minimum at
         the lowest eligible price.
-    binning : {"auto", "exact", "quantile", "uniform"}, optional
-        Auto groups prices rounded to two decimals when they fit within
-        n_bins, otherwise it uses quantiles.
+    binning : {"exact", "auto", "quantile", "uniform"}, optional
+        Default "exact" keeps one bin per price rounded to two decimals.
+        "auto" switches to row quantiles above n_bins distinct rounded
+        prices. "quantile" targets equal row counts and "uniform" uses
+        equal price intervals.
     n_bins : int, optional
-        Target bin count for quantile or equal-width grouping. Default 8.
+        Target bin count for grouped prices and the threshold for "auto".
+        Default 8. Does not limit the number of bins in "exact" mode.
     monotonic : bool, optional
         Apply exposure-weighted decreasing isotonic regression by default.
     min_exposure : float, optional
@@ -34,7 +37,7 @@ class PriceSurvival:
     """
 
     distribution: Family = field(default_factory=Exponential)
-    binning: Binning = "auto"
+    binning: Binning = "exact"
     n_bins: int = 8
     monotonic: bool = True
     min_exposure: float = 2

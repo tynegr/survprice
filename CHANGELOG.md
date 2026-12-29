@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `PriceSurvival` and `compare_distributions` now default to `binning="exact"`.
+  Each price rounded to two decimals gets its own bin, even above `n_bins`.
+  This can change elasticity estimates or leave too few bins meeting
+  `min_exposure`. Pass `binning="auto"` to keep the 0.1.0a3 behavior.
+
 ## 0.1.0a3 — 2026-12-29
 
 This alpha adds estimation from historical data. Pass sales and days

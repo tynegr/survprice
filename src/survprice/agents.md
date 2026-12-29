@@ -11,6 +11,13 @@ duration or count, such as days available. Alternatively pass `time="week"`
 to count distinct periods in each price bin. With neither column, every
 row has unit exposure. Confirm that assumption before using it.
 
+The default `binning="exact"` keeps each price rounded to two decimals
+separate. Use it for fixed prices and experiments. For dynamic prices,
+`binning="auto"` uses quantiles above `n_bins` distinct rounded prices
+(default 8). Quantiles depend on the input rows, so aggregating visits
+can change the bins. To reproduce the 0.1.0a3 default, pass `binning="auto"`
+to `PriceSurvival` or `compare_distributions`.
+
 For conversion, confirm which visits were eligible and what counted as
 success. Use visits with a purchase as quantity and all eligible visits
 as exposure. Check that the counts are integers and that successes never

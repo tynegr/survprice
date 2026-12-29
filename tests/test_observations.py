@@ -6,6 +6,29 @@ from survprice import PriceSurvival
 from survprice.distributions import Exponential, Logistic, Pareto, Uniform, Weibull
 
 
+def test_default_preserves_prices_before_and_after_aggregation() -> None:
+    prices = np.arange(100, 190, 10)
+    daily = pd.DataFrame({"p": np.repeat(prices, [10, 2, 2, 2, 2, 2, 2, 2, 2])})
+    daily["q"] = 200 - daily["p"]
+    totals = daily.groupby("p", as_index=False).agg(q=("q", "sum"), days=("q", "size"))
+
+    raw = PriceSurvival().fit(daily, price="p", quantity="q")
+    grouped = PriceSurvival().fit(totals, price="p", quantity="q", exposure="days")
+
+    np.testing.assert_array_equal(raw.curve.price, prices)
+    pd.testing.assert_frame_equal(raw.curve, grouped.curve)
+    assert raw.elasticity(140) == pytest.approx(grouped.elasticity(140))
+
+
+def test_auto_keeps_distinct_prices_at_the_bin_limit() -> None:
+    prices = np.array([1, 1, 1, 1, 1, 2, 3])
+    data = pd.DataFrame({"p": prices, "q": 10 - prices, "days": 2})
+    auto = PriceSurvival(binning="auto", n_bins=3).fit(
+        data, price="p", quantity="q", exposure="days"
+    )
+    np.testing.assert_array_equal(auto.curve.price, [1, 2, 3])
+
+
 @pytest.mark.parametrize(
     ("binning", "means", "counts"),
     [

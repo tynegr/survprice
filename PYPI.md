@@ -53,6 +53,11 @@ At 110, a 1% price increase corresponds to roughly 4.35% less demand.
 For the full move to 120, use the demand ratio. Local elasticity can
 change along the curve. Historical sales alone cannot establish causation.
 
+For a fixed price list or an experiment, use `PriceSurvival(binning="exact")`
+to keep each price separate after rounding to two decimals. For frequent
+small price changes, try `binning="auto"`. With `n_bins=8`, it switches to
+quantiles at the ninth distinct rounded price.
+
 ## Can I model conversion instead of sales per day?
 
 Yes. Use the number of visits with a purchase as `quantity` and the total
