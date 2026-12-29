@@ -1,6 +1,6 @@
 [project]
 name = "survprice"
-version = "0.1.0a3"
+version = "0.1.0a4"
 description = "Price elasticity in Python. Use survival analysis to estimate how demand, conversion, or other metrics respond to price changes."
 authors = [{ name = "Egor Tishchenko" }]
 readme = "PYPI.md"

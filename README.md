@@ -13,17 +13,20 @@ nonnegative metric you expect to stay flat or fall as price rises.
 With Python 3.11 or later, install the alpha release from PyPI.
 
 ```sh
-python -m pip install "survprice==0.1.0a3"
+python -m pip install "survprice==0.1.0a4"
 ```
 
 For plots, install the same release with Matplotlib instead.
 
 ```sh
-python -m pip install "survprice[plot]==0.1.0a3"
+python -m pip install "survprice[plot]==0.1.0a4"
 ```
 
-Each Python example runs in a fresh notebook cell. If you have 0.1.0a1,
-either command upgrades it to the first release with historical fitting.
+Each Python example runs in a fresh notebook cell.
+
+**Upgrading from 0.1.0a3?** Prices now stay separate by default after
+rounding to two decimals. Pass `binning="auto"` to keep the previous
+grouping behavior. See the [release notes](CHANGELOG.md).
 
 ### Estimate price elasticity from historical sales
 
@@ -65,15 +68,14 @@ result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="da
 This example uses synthetic data. Historical sales alone cannot establish
 the causal effect of a price change.
 
-For fixed price lists and experiments, keep each price separate with
-`binning="exact"`. For frequent small price changes, consider
+For fixed price lists and experiments, keep the default `binning="exact"`.
+For frequent small price changes, consider
 `binning="auto"`. See [how to group prices](docs/estimation.md#how-should-i-group-prices).
-The development version defaults to `exact`. The 0.1.0a3 release above uses `auto`.
 
 ### What if some prices have zero sales?
 
 Keep periods when the product was available and nobody bought it. For
-integer sales counts the development version adds `PriceSurvival(method="poisson")`.
+integer sales counts, try `PriceSurvival(method="poisson")`.
 It uses the actual counts and exposure, including zeros. See the
 [pizza example and method guide](docs/methods.md) before choosing a fit.
 The default remains log least squares with isotonic regression.
@@ -102,7 +104,7 @@ predicts a drop even though both prices have the same smoothed demand.
 Inspect `result.curve` for the values behind the chart and `result.summary()`
 for a JSON-ready report.
 
-Have daily observations at each price? In the development version,
+Have independent daily observations at each price?
 `result.plot(confidence_level=0.95)` adds a pointwise bootstrap band for
 elasticity. Pass `reference_price` to see the change in expected revenue
 relative to that price. The [pizza example](docs/plotting.md#bootstrap-confidence-intervals)

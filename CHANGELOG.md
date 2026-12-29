@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a4 — 2026-12-29
+
+### Upgrading from 0.1.0a3
+
+`PriceSurvival` and `compare_distributions` now default to `binning="exact"`.
+Each price rounded to two decimals gets its own bin, even above `n_bins`.
+This can change elasticity estimates or leave too few bins meeting
+`min_exposure`. Pass `binning="auto"` to keep the 0.1.0a3 behavior.
+
+### Estimation and plots
 
 - Add optional pointwise bootstrap intervals to `plot()` and `plot_elasticity()`
   for repeated observations at each price. Both fit methods reuse the same
@@ -11,11 +20,6 @@
   `compare_distributions` for all six families. The likelihood uses exposure
   and observed zeros directly. Diagnostics include log likelihood, deviance
   and AIC. The default remains `log_ls` with isotonic regression.
-
-- `PriceSurvival` and `compare_distributions` now default to `binning="exact"`.
-  Each price rounded to two decimals gets its own bin, even above `n_bins`.
-  This can change elasticity estimates or leave too few bins meeting
-  `min_exposure`. Pass `binning="auto"` to keep the 0.1.0a3 behavior.
 
 ## 0.1.0a3 — 2026-12-29
 
