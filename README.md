@@ -13,20 +13,21 @@ nonnegative metric you expect to stay flat or fall as price rises.
 With Python 3.11 or later, install the alpha release from PyPI.
 
 ```sh
-python -m pip install "survprice==0.1.0a4"
+python -m pip install "survprice==0.1.0a5"
 ```
 
 For plots, install the same release with Matplotlib instead.
 
 ```sh
-python -m pip install "survprice[plot]==0.1.0a4"
+python -m pip install "survprice[plot]==0.1.0a5"
 ```
 
 Each Python example runs in a fresh notebook cell.
 
-**Upgrading from 0.1.0a3?** Prices now stay separate by default after
-rounding to two decimals. Pass `binning="auto"` to keep the previous
-grouping behavior. See the [release notes](CHANGELOG.md).
+**Upgrading from 0.1.0a4?** All bins now enter the fit by default.
+Set `min_exposure=2` for the previous filter. Only eligible bins set
+the demand scale. The default plot has three panels. See the
+[release notes](CHANGELOG.md).
 
 ### Estimate price elasticity from historical sales
 
@@ -67,9 +68,6 @@ result = PriceSurvival().fit(data, price="price", quantity="sales", exposure="da
 
 This example uses synthetic data. Historical sales alone cannot establish
 the causal effect of a price change.
-
-By default, every price bin enters the fit. Use `min_exposure=2` for the
-0.1.0a4 filter or choose a threshold in your own exposure units.
 
 For fixed price lists and experiments, keep the default `binning="exact"`.
 For frequent small price changes, consider
@@ -112,15 +110,15 @@ for a JSON-ready report. Check `result.summary()["warnings"]` for
 about zero sales, a trend that reverses after pooling or too few prices
 to assess fit.
 
-Have independent daily observations at each price?
-Use `result.elasticity_interval(110, random_state=42)` for numerical
-bounds. For sales, `result.revenue_change(110, 120)` gives the estimated
-percent change at equal exposure. [See the numerical example](docs/estimation.md#get-numerical-intervals-and-revenue-changes).
+For sales, `result.revenue_change(110, 120)` gives the estimated percent
+change at equal exposure. Pass `reference_price=110` to `result.plot()`
+to see revenue changes in a fourth panel.
 
-`result.plot(confidence_level=0.95)` adds a pointwise bootstrap band for
-elasticity. Pass `reference_price` to see the change in expected revenue
-relative to that price. The [pizza example](docs/plotting.md#bootstrap-confidence-intervals)
-uses the original daily rows. The aggregated totals above lack that detail.
+For bootstrap intervals, keep independent daily observations at each
+price. The totals above lack that detail. The [numerical example](docs/estimation.md#get-numerical-intervals-and-revenue-changes)
+uses `fit.elasticity_interval(500, random_state=42)`. The
+[pizza chart](docs/plotting.md#bootstrap-confidence-intervals) shows the
+same bounds with `fit.plot(confidence_level=0.95, random_state=42)`.
 
 <details>
 <summary>Run the full plotting example in a notebook</summary>
@@ -235,8 +233,8 @@ compares the two prices directly.
 ## For AI agents
 
 The installed package includes a guide with a tested JSON example, unit checks,
-and what to do when inputs are missing. Scalar calls return plain Python
-floats. Arrays follow NumPy broadcasting. Computation runs locally without
+and what to do when inputs are missing. Scalar estimates and interval bounds
+are plain Python floats. Array inputs keep their shape. Computation runs locally without
 network access, prompts, or a plotting backend.
 
 Read it offline from any Python session.

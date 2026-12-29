@@ -13,6 +13,7 @@ prepend: PYPI.md
 - **How is elasticity calculated?** [Derive the fitted rate and elasticity](mathematics.md) from four observed prices.
 - **Which distribution should I use?** [Match the sales pattern to a curve](distributions.md) or [compare several on the same history](estimation.md#compare-distributions-on-one-history).
 - **Two models have similar R² but different elasticities.** [Check the models near your price](distributions.md#when-two-curves-fit-equally-well) and see what to report if the evidence is inconclusive.
+- **How uncertain is the estimate?** [Calculate a bootstrap interval](estimation.md#get-numerical-intervals-and-revenue-changes) from repeated observations.
 - **I want to see the curves.** [Plot demand and elasticity](plotting.md) across the observed prices.
 - **I know the parameters.** [Calculate a price change](exponential.md) directly.
 - **I'm building an AI agent.** [Check inputs and return JSON](agents.md).
