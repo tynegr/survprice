@@ -10,7 +10,7 @@ import pytest
 from scipy.optimize import minimize_scalar
 from scipy.stats import poisson
 
-from survprice import PriceSurvival, compare_distributions
+from survprice import PriceSurvival, ZeroSalesWarning, compare_distributions
 from survprice.distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
 
 
@@ -29,10 +29,12 @@ def fit(data, model=None, **options):
 def test_defaults_and_validation(pizza):
     assert PriceSurvival().monotonic is True
     assert PriceSurvival(method="poisson").monotonic is False
-    original = PriceSurvival().fit(pizza, price="p", quantity="y", exposure="days")
-    explicit = PriceSurvival(method="log_ls", monotonic=True).fit(
-        pizza, price="p", quantity="y", exposure="days"
-    )
+    with pytest.warns(ZeroSalesWarning):
+        original = PriceSurvival().fit(pizza, price="p", quantity="y", exposure="days")
+    with pytest.warns(ZeroSalesWarning):
+        explicit = PriceSurvival(method="log_ls", monotonic=True).fit(
+            pizza, price="p", quantity="y", exposure="days"
+        )
     assert original.params == explicit.params
     assert original.diagnostics == explicit.diagnostics
     assert original.diagnostics.fit_r2 is not None

@@ -11,6 +11,7 @@ import pandas as pd
 from numpy.typing import ArrayLike
 
 from . import _plotting
+from ._diagnostics import emit
 from ._empirical import Binning
 from ._fitting import Family, free_parameters
 from .distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
@@ -179,5 +180,6 @@ def compare_distributions(
     if not results:
         reasons = ". ".join(f"{name}: {reason}" for name, reason in errors.items())
         raise ValueError(f"No distribution could be fitted. {reasons}")
+    emit(notice for result in results.values() for notice in result._notices)
     counts = {name: len(free_parameters(family)) for name, family in families.items()}
     return DistributionComparison(results, errors, counts)

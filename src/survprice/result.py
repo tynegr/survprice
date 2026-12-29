@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import warnings
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Literal
 
@@ -12,6 +13,7 @@ from numpy.typing import ArrayLike
 
 from . import _plotting
 from ._bootstrap import Bootstrap
+from ._diagnostics import Notice
 from ._fitting import Family
 from .distributions._base import Array, Result, _prices, _result
 
@@ -64,6 +66,8 @@ class PriceSurvivalResult:
     _bootstrap: Bootstrap | None = field(default=None, repr=False, compare=False)
 
     _log_level: float = field(default=0.0, repr=False)
+    _settings: dict[str, object] = field(default_factory=dict, repr=False)
+    _notices: tuple[Notice, ...] = field(default=(), repr=False)
 
     @property
     def params(self) -> dict[str, float]:
@@ -78,6 +82,9 @@ class PriceSurvivalResult:
             "price_range": self.price_range,
             "reference_price": self._reference,
             "diagnostics": asdict(self.diagnostics),
+            **deepcopy(self._settings),
+            "bootstrap_available": self._bootstrap is not None,
+            "warnings": [notice.record() for notice in self._notices],
         }
 
     def _check(self, *prices: Array) -> None:

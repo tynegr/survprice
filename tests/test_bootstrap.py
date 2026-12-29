@@ -5,7 +5,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from survprice import PriceSurvival, compare_distributions
+from survprice import (
+    LimitedPriceDataWarning,
+    PriceSurvival,
+    ZeroSalesWarning,
+    compare_distributions,
+)
 from survprice._bootstrap import interval, revenue_change
 from survprice.distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
 
@@ -204,7 +209,8 @@ def test_invalid_options_fail_before_plotting(daily, setting):
 def test_repeated_prices_required(daily):
     totals = daily.groupby("p", as_index=False).q.sum().assign(t=4)
     one = PriceSurvival().fit(totals, price="p", quantity="q", exposure="t")
-    pooled = PriceSurvival(binning="uniform", n_bins=2).fit(daily, price="p", quantity="q")
+    with pytest.warns(LimitedPriceDataWarning):
+        pooled = PriceSurvival(binning="uniform", n_bins=2).fit(daily, price="p", quantity="q")
     same_day = PriceSurvival(min_exposure=1).fit(
         daily.assign(day=1), price="p", quantity="q", time="day"
     )
@@ -218,7 +224,8 @@ def test_repeated_prices_required(daily):
 
 def test_failed_draws_do_not_produce_a_misleading_band():
     tab = pd.DataFrame({"p": [1, 1, 2, 2], "q": [1, 0, 0, 0]})
-    fit = PriceSurvival().fit(tab, price="p", quantity="q")
+    with pytest.warns((ZeroSalesWarning, LimitedPriceDataWarning)):
+        fit = PriceSurvival().fit(tab, price="p", quantity="q")
     with pytest.raises(ValueError, match="of 100 bootstrap fits"):
         fit.plot(confidence_level=0.95, n_bootstrap=100, random_state=11)
     assert not plt.get_fignums()

@@ -8,7 +8,12 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from survprice import ExtrapolationWarning, PriceSurvival
+from survprice import (
+    ExtrapolationWarning,
+    LimitedPriceDataWarning,
+    PriceSurvival,
+    ZeroSalesWarning,
+)
 from survprice.distributions import Exponential, Logistic, LogLogistic, Pareto, Uniform, Weibull
 
 Model = Exponential | Logistic | LogLogistic | Pareto | Uniform | Weibull
@@ -82,7 +87,8 @@ def test_exposure_by_period_and_excluded_bins() -> None:
             "q": [100, 4, 6, 10, 5, 5],
         }
     )
-    result = PriceSurvival(min_exposure=2).fit(data, price="p", quantity="q", time="week")
+    with pytest.warns(LimitedPriceDataWarning):
+        result = PriceSurvival(min_exposure=2).fit(data, price="p", quantity="q", time="week")
     assert result.price_range == (10, 20)
     assert result.diagnostics.n_observations == 6
     assert result.diagnostics.n_unique_prices == 3
@@ -115,7 +121,8 @@ def test_quantity_and_price_units(rate: float, units: float, currency: int) -> N
 
 def test_zero_sales_and_tail() -> None:
     data = pd.DataFrame({"p": [10000, 10001], "q": [10, 0]})
-    result = PriceSurvival(min_exposure=1).fit(data, price="p", quantity="q")
+    with pytest.warns((ZeroSalesWarning, LimitedPriceDataWarning)):
+        result = PriceSurvival(min_exposure=1).fit(data, price="p", quantity="q")
     np.testing.assert_array_equal(result.curve.empirical_survival, [1, 0])
     np.testing.assert_allclose(result.curve.isotonic_survival, [1, 1e-6])
     assert result.survival(10001) == pytest.approx(1e-6)

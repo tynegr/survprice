@@ -62,6 +62,15 @@ curve is diagnostic only. Keep zero counts for available periods and
 exclude stockouts. The Poisson likelihood does not enforce a limit of
 one purchase per visit. Use the log fit for continuous metrics.
 
+Inspect `fit.summary()["warnings"]` even if Python warnings are muted.
+Preserve each code, affected prices and message. A `zero_sales` warning
+flags log fits with eligible zeros. An `isotonic_reversal` means the
+overall weighted log trend declines only after pooling. With
+`limited_price_data` the fit has no residual degrees of freedom. Report
+`fixed_params`, `derived_params` and `estimated_params` separately. Use
+`excluded_prices` and `zero_sales_prices` for the bin audit.
+A later extrapolation warning belongs to that price query.
+
 Report `diagnostics.method`. For Poisson report `log_likelihood`, `deviance`
 and `aic` from the diagnostics. Compare AIC only within the same count
 data, bins and exposures. For log fits report `fit_r2`. Preserve missing
