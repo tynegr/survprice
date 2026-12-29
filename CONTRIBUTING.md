@@ -34,10 +34,15 @@ Set a unique `title` and `description` in the front matter of each guide
 and add it to `nav` in `mkdocs.yml`. MkDocs builds `llms.txt` and
 `llms-full.txt` from those pages in navigation order.
 
-Local builds use `http://127.0.0.1:8000/`. Before publishing the site, set
-`SURVPRICE_SITE_URL` to its absolute public URL including any path prefix.
-The sitemap, canonical links and text exports share this setting. Test
-the public layout locally with a reserved example domain.
+The Documentation workflow publishes [the site](https://tynegr.github.io/survprice/)
+after each push to `main`. It reads `SURVPRICE_SITE_URL` from GitHub Pages,
+checks the generated site and deploys only the contents of `site/` to the
+`github-pages` environment. To retry, run the workflow manually on `main`.
+Pull requests that change the workflow build the artifact without deploying.
+
+Local builds use `http://127.0.0.1:8000/`. The sitemap, canonical links
+and text exports share the configured URL. Test a URL prefix locally with
+a reserved example domain.
 
 ```sh
 export SURVPRICE_SITE_URL=https://example.org/survprice/

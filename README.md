@@ -5,7 +5,7 @@ retention, and other business metrics respond to price changes.
 Use it for nonnegative metrics you expect to stay flat or fall as price
 rises. Fit and compare six curves using a pandas DataFrame.
 
-[Fit a curve](docs/estimation.md) · [Choose a model](docs/distributions.md) · [Plot results](docs/plotting.md) · [Guide for AI agents](src/survprice/agents.md)
+[Documentation](https://tynegr.github.io/survprice/) · [Fit a curve](docs/estimation.md) · [Choose a model](docs/distributions.md) · [Plot results](docs/plotting.md) · [Guide for AI agents](src/survprice/agents.md)
 
 ## Quick start
 

@@ -36,6 +36,9 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://tynegr.github.io/survprice/"
+Repository = "https://github.com/tynegr/survprice"
+Issues = "https://github.com/tynegr/survprice/issues"
 "Release history" = "https://pypi.org/project/survprice/#history"
 "Download" = "https://pypi.org/project/survprice/#files"
 

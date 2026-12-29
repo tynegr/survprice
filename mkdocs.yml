@@ -1,6 +1,9 @@
 site_name: SurvPrice
 site_description: Estimate how demand, conversion, retention, and other business metrics respond to price changes using survival analysis.
 site_url: !ENV [SURVPRICE_SITE_URL, "http://127.0.0.1:8000/"]
+repo_url: https://github.com/tynegr/survprice
+repo_name: tynegr/survprice
+edit_uri: ""
 hooks:
   - scripts/docs.py
 watch:
