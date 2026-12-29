@@ -1,8 +1,10 @@
+from contextlib import nullcontext
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from survprice import PriceSurvival
+from survprice import LimitedPriceDataWarning, PriceSurvival, ZeroSalesWarning
 from survprice.distributions import Exponential, Logistic, Pareto, Uniform, Weibull
 
 
@@ -40,9 +42,10 @@ def test_auto_keeps_distinct_prices_at_the_bin_limit() -> None:
 )
 def test_bin_boundaries(binning, means, counts) -> None:
     data = pd.DataFrame({"p": [9, 2, 8, 4, 1, 3], "q": [1, 8, 2, 6, 9, 7]}, index=[3] * 6)
-    result = PriceSurvival(binning=binning, n_bins=2, min_exposure=1).fit(
-        data, price="p", quantity="q"
-    )
+    with pytest.warns(LimitedPriceDataWarning) if len(means) == 2 else nullcontext():
+        result = PriceSurvival(binning=binning, n_bins=2, min_exposure=1).fit(
+            data, price="p", quantity="q"
+        )
     np.testing.assert_array_equal(result.curve.price, means)
     np.testing.assert_array_equal(result.curve.exposure, counts)
     assert result.curve.quantity.sum() == 33
@@ -60,7 +63,8 @@ def test_uniform_excluded_high_price_beyond_cutoff() -> None:
 
 def test_quantile_ties_keep_all_sales() -> None:
     data = pd.DataFrame({"p": [1] * 6 + [2] * 2 + [3] * 2, "q": [5] * 6 + [3] * 2 + [1] * 2})
-    result = PriceSurvival(binning="quantile", n_bins=3).fit(data, price="p", quantity="q")
+    with pytest.warns(LimitedPriceDataWarning):
+        result = PriceSurvival(binning="quantile", n_bins=3).fit(data, price="p", quantity="q")
     assert result.curve.exposure.sum() == 10
     assert result.curve.quantity.sum() == 38
     assert result.diagnostics.n_valid_bins == 2
@@ -161,7 +165,10 @@ def test_optional_filter_includes_singletons_and_fractional_exposure(method):
     assert estimator.min_exposure is None
     assert estimator.fit(data, **options).curve.is_valid.all()
     assert estimator.fit(data, exposure="t", **options).curve.is_valid.all()
-    filtered = PriceSurvival(method=method, min_exposure=1).fit(data, exposure="t", **options)
+    with pytest.warns(LimitedPriceDataWarning):
+        filtered = PriceSurvival(method=method, min_exposure=1).fit(
+            data, exposure="t", **options
+        )
     assert filtered.price_range == (20, 30)
     assert filtered.curve.is_valid.tolist() == [False, True, True]
 
@@ -173,8 +180,9 @@ def test_excluded_peak_does_not_change_fit_or_resampling(method):
     )
     extra = pd.DataFrame({"p": [250], "q": [100]})
     model = PriceSurvival(method=method, min_exposure=2)
-    a = model.fit(daily, price="p", quantity="q")
-    b = model.fit(pd.concat([daily, extra]), price="p", quantity="q")
+    with pytest.warns(ZeroSalesWarning) if method == "log_ls" else nullcontext():
+        a = model.fit(daily, price="p", quantity="q")
+        b = model.fit(pd.concat([daily, extra]), price="p", quantity="q")
     assert b.curve.empirical_survival.iloc[0] == 5
     assert a.params == b.params
     assert a.elasticity(500) == b.elasticity(500)

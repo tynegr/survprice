@@ -9,7 +9,12 @@ import pytest
 from matplotlib.axes import Axes
 from matplotlib.patches import Rectangle
 
-from survprice import PriceSurvival, PriceSurvivalResult, compare_distributions
+from survprice import (
+    LimitedPriceDataWarning,
+    PriceSurvival,
+    PriceSurvivalResult,
+    compare_distributions,
+)
 from survprice.distributions import Exponential, Pareto, Weibull
 
 
@@ -174,13 +179,14 @@ def test_comparison_uses_consistent_model_styles() -> None:
 
 
 def test_comparison_reports_failed_fits() -> None:
-    comparison = compare_distributions(
-        pd.DataFrame({"p": [10, 20], "q": [30, 15]}),
-        price="p",
-        quantity="q",
-        distributions=[Weibull(), Exponential()],
-        min_exposure=1,
-    )
+    with pytest.warns(LimitedPriceDataWarning):
+        comparison = compare_distributions(
+            pd.DataFrame({"p": [10, 20], "q": [30, 15]}),
+            price="p",
+            quantity="q",
+            distributions=[Weibull(), Exponential()],
+            min_exposure=1,
+        )
     fig = comparison.plot()
     assert [t.get_text() for t in fig.legends[0].get_texts()] == ["Exponential"]
     assert any("1 failed" in t.get_text() for t in fig.texts)

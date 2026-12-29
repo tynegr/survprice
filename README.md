@@ -107,7 +107,10 @@ The [step-by-step derivation](docs/mathematics.md) explains why the model
 predicts a drop even though both prices have the same smoothed demand.
 
 Inspect `result.curve` for the values behind the chart and `result.summary()`
-for a JSON-ready report.
+for a JSON-ready report. Check `result.summary()["warnings"]` for
+[fit warnings](docs/estimation.md#when-should-i-check-the-estimate)
+about zero sales, a trend that reverses after pooling or too few prices
+to assess fit.
 
 Have independent daily observations at each price?
 `result.plot(confidence_level=0.95)` adds a pointwise bootstrap band for

@@ -5,7 +5,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from survprice import ExtrapolationWarning, PriceSurvival, compare_distributions
+from survprice import (
+    ExtrapolationWarning,
+    LimitedPriceDataWarning,
+    PriceSurvival,
+    compare_distributions,
+)
 from survprice.distributions import Exponential, Logistic, Pareto, Uniform, Weibull
 
 
@@ -97,13 +102,14 @@ def test_comparison_matches_individual_fits(monotonic: bool) -> None:
 
 def test_two_prices_and_partial_failures() -> None:
     data = pd.DataFrame({"p": [10, 20], "q": [80, 40]})
-    comparison = compare_distributions(
-        data,
-        price="p",
-        quantity="q",
-        min_exposure=1,
-        distributions=[Weibull(), Pareto(), Uniform(15), Exponential(math.log(2) / 10)],
-    )
+    with pytest.warns(LimitedPriceDataWarning):
+        comparison = compare_distributions(
+            data,
+            price="p",
+            quantity="q",
+            min_exposure=1,
+            distributions=[Weibull(), Pareto(), Uniform(15), Exponential(math.log(2) / 10)],
+        )
     assert list(comparison.results) == ["pareto", "exponential"]
     assert list(comparison.errors) == ["weibull", "uniform"]
     assert "3 eligible" in comparison.errors["weibull"]
@@ -178,13 +184,14 @@ def test_comparison_includes_one_row_per_price_by_default():
     default = compare_distributions(
         data, price="p", quantity="q", exposure="t", distributions=[Exponential()]
     )
-    filtered = compare_distributions(
-        data,
-        price="p",
-        quantity="q",
-        exposure="t",
-        distributions=[Exponential()],
-        min_exposure=2,
-    )
+    with pytest.warns(LimitedPriceDataWarning):
+        filtered = compare_distributions(
+            data,
+            price="p",
+            quantity="q",
+            exposure="t",
+            distributions=[Exponential()],
+            min_exposure=2,
+        )
     assert default.results["exponential"].price_range == (1, 3)
     assert filtered.results["exponential"].price_range == (2, 3)

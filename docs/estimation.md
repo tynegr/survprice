@@ -307,6 +307,31 @@ Use `result.summary()` for a JSON-compatible record and `result.curve`
 to inspect individual bins. An empty isotonic column means smoothing was
 disabled. Excluded bins have no isotonic estimate.
 
+## When should I check the estimate?
+
+Each successful fit can issue Python warnings. They leave the selected
+method and its results unchanged. Inspect `fit.summary()["warnings"]` for
+the same fit-time messages, stable codes and affected bin prices, even
+with Python warnings filtered. The classes are available from `survprice`.
+
+| Warning and code | Trigger | What to check |
+| --- | --- | --- |
+| `ZeroSalesWarning` · `zero_sales` | An eligible bin has zero sales in a log fit. | Inspect the pooled target and the log floor. Consider Poisson for integer counts. |
+| `IsotonicWarning` · `isotonic_reversal` | The exposure-weighted slope of log demand against price is nonnegative before pooling and negative after it. | Check comparable conditions and the raw data. This trend diagnostic applies across families. |
+| `LimitedPriceDataWarning` · `limited_price_data` | Eligible bins equal free distribution parameters plus one fitted demand scale. | There are no residual degrees of freedom. Check the shape with additional prices. |
+
+Both trends use the same log floor. If x is price and y is log demand,
+the slope has the sign of Σ wᵢ (xᵢ − x̄)(yᵢ − ȳ), with exposure weights.
+Only log fits with pooling can trigger this diagnostic. Comparisons issue
+each distinct warning once and retain each model's own warnings.
+`ExtrapolationWarning` applies to a later price query and stays separate.
+
+The report includes the method, binning, threshold, smoothing, input column
+names, fixed and estimated parameters, excluded prices and prices with
+zero sales. An omitted Pareto minimum comes from the eligible range and
+appears in `derived_params`. A fixed parameter stays fixed in every
+bootstrap draw, even when its value matches a fitted estimate.
+
 ## Compare distributions on one history
 
 Fit several families to the same observations to check how much the
