@@ -1,10 +1,17 @@
-# Fitting a curve to sales
+---
+title: Estimate price elasticity from historical sales
+description: Fit a demand curve to sales in pandas. Normalize by days available, handle zero sales, smooth noisy data and check the fitted elasticity.
+---
+
+# Estimate price elasticity from historical sales
 
 One row records the units sold at a price over an observation period.
 Use a single product and comparable selling conditions. Include periods with
 zero sales when the product was available. A stockout provides no information
 about unmet demand. Promotions, changes in traffic and seasonal trends can
 confound the association between price and sales.
+
+If you count visits instead of days, see [price elasticity of conversion](conversion.md).
 
 `PriceSurvival()` starts with an exponential curve. Each equal price step
 reduces demand by the same percentage under that assumption. If you expect

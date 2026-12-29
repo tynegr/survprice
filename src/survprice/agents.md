@@ -11,6 +11,13 @@ duration or count, such as days available. Alternatively pass `time="week"`
 to count distinct periods in each price bin. With neither column, every
 row has unit exposure. Confirm that assumption before using it.
 
+For conversion, confirm which visits were eligible and what counted as
+success. Use visits with a purchase as quantity and all eligible visits
+as exposure. Check that the counts are integers and that successes never
+exceed visits. Passing a precomputed rate as quantity would divide by
+visits twice. Report relative changes separately from percentage points.
+For other rates, check that a nonincreasing response to price makes sense.
+
 ```python
 import json
 

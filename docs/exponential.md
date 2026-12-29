@@ -1,4 +1,9 @@
-# Exponential model
+---
+title: Exponential demand curve and price elasticity
+description: Calculate point elasticity and the demand ratio for a price change with a known exponential rate. Check units, formulas and numerical limits.
+---
+
+# Exponential demand curve and price elasticity
 
 Use this model when the same absolute price increase should reduce demand
 by the same fraction at every starting price.

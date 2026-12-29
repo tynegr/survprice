@@ -1,4 +1,9 @@
-# From sales to elasticity
+---
+title: Derive price elasticity from a survival function
+description: Follow four prices from daily sales through weighted isotonic regression and a log fit to point elasticity and a predicted change in demand.
+---
+
+# From sales to price elasticity
 
 In the [sales example](estimation.md), smoothing gives **34 units per day**
 at both 110 and 120. Why does the fitted model predict a **32.65% drop**

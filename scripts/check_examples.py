@@ -64,7 +64,7 @@ def main() -> None:
     args = parser.parse_args()
     pages = {
         path.as_posix(): path.read_text(encoding="utf-8")
-        for path in [Path("README.md"), *sorted(Path("docs").rglob("*.md"))]
+        for path in [Path("README.md"), Path("PYPI.md"), *sorted(Path("docs").rglob("*.md"))]
     }
     pages["survprice/agents.md"] = (
         files("survprice").joinpath("agents.md").read_text(encoding="utf-8")
@@ -72,7 +72,14 @@ def main() -> None:
     required = (
         {"README.md", "docs/plotting.md"}
         if args.plot
-        else {"README.md", "docs/distributions.md", "docs/estimation.md", "survprice/agents.md"}
+        else {
+            "README.md",
+            "PYPI.md",
+            "docs/conversion.md",
+            "docs/distributions.md",
+            "docs/estimation.md",
+            "survprice/agents.md",
+        }
     )
     for name, source in pages.items():
         count = check_page(name, source, plot=args.plot)
