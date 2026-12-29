@@ -189,11 +189,13 @@ auto = PriceSurvival(binning="auto").fit(sales, **columns)
  'auto': [105.0, 120.0, 130.0, 140.0, 150.0, 160.0, 170.0, 180.0]}
 ```
 
-**Check exposure before fitting.** By default, each bin needs at least two
-exposure units. With one row per price and no exposure or time column,
-each exact bin has just one unit and the fit fails. Pass the actual days
-or visits represented by each row. Inspect `fit.curve["is_valid"]` to see
-which bins entered a successful fit.
+**Check exposure before fitting.** By default, `min_exposure=None` keeps
+every bin, even a single row or a fraction of a day. Supply the actual
+days or visits when rows represent different levels of exposure. To
+require a week per price, pass `exposure="days"` to `fit` and set
+`PriceSurvival(min_exposure=7)`. Both estimators and comparisons accept
+a positive threshold in the chosen exposure units. Use `min_exposure=2`
+for the 0.1.0a4 filter. Check `fit.curve["is_valid"]` for eligibility.
 
 **Check the level of aggregation.** Quantiles use
 [input rows](https://pandas.pydata.org/docs/reference/api/pandas.qcut.html).
@@ -211,8 +213,9 @@ exposure at each price.
 2. [Group prices](#how-should-i-group-prices) before checking exposure.
    Represent each bin by the arithmetic mean of its observed prices.
 3. For each bin divide total units by exposure w to obtain demand D.
-   Empirical survival is D / max(D) across all bins. Keep bins below
-   `min_exposure` (default 2) in the table but exclude them from estimation.
+   Divide D by the largest D among eligible bins. Bins below an explicit
+   `min_exposure` remain in the table but do not enter estimation or set
+   the normalization maximum. Their relative demand can exceed one.
 4. For the default log fit, fit a nonincreasing sequence to the eligible empirical values by
    [weighted isotonic regression](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.isotonic_regression.html).
    The pool adjacent violators algorithm minimizes the sum of squared

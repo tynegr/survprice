@@ -50,7 +50,9 @@ def test_bin_boundaries(binning, means, counts) -> None:
 
 def test_uniform_excluded_high_price_beyond_cutoff() -> None:
     data = pd.DataFrame({"p": [0, 0, 2, 2, 8], "q": [4, 4, 2, 2, 0]})
-    result = PriceSurvival(distribution=Uniform(4)).fit(data, price="p", quantity="q")
+    result = PriceSurvival(distribution=Uniform(4), min_exposure=2).fit(
+        data, price="p", quantity="q"
+    )
     np.testing.assert_allclose(result.curve.fitted_survival, [1, 0.5, 0])
     np.testing.assert_allclose(result.curve.elasticity, [0, -1, np.nan])
     assert result.diagnostics.price_span is None
@@ -149,3 +151,35 @@ def test_increasing_unconstrained_fit() -> None:
     data = pd.DataFrame({"p": [5, 5, 10, 10], "q": [1, 1, 5, 5]})
     with pytest.raises(ValueError, match="decreasing"):
         PriceSurvival(monotonic=False).fit(data, price="p", quantity="q")
+
+
+@pytest.mark.parametrize("method", ["log_ls", "poisson"])
+def test_optional_filter_includes_singletons_and_fractional_exposure(method):
+    data = pd.DataFrame({"p": [10, 20, 30], "q": [12, 9, 3], "t": [0.5, 1, 2]})
+    options = dict(price="p", quantity="q")
+    estimator = PriceSurvival(method=method)
+    assert estimator.min_exposure is None
+    assert estimator.fit(data, **options).curve.is_valid.all()
+    assert estimator.fit(data, exposure="t", **options).curve.is_valid.all()
+    filtered = PriceSurvival(method=method, min_exposure=1).fit(data, exposure="t", **options)
+    assert filtered.price_range == (20, 30)
+    assert filtered.curve.is_valid.tolist() == [False, True, True]
+
+
+@pytest.mark.parametrize("method", ["log_ls", "poisson"])
+def test_excluded_peak_does_not_change_fit_or_resampling(method):
+    daily = pd.DataFrame(
+        {"p": np.repeat([300, 400, 500, 600, 700], 5), "q": np.repeat([20, 12, 14, 4, 0], 5)}
+    )
+    extra = pd.DataFrame({"p": [250], "q": [100]})
+    model = PriceSurvival(method=method, min_exposure=2)
+    a = model.fit(daily, price="p", quantity="q")
+    b = model.fit(pd.concat([daily, extra]), price="p", quantity="q")
+    assert b.curve.empirical_survival.iloc[0] == 5
+    assert a.params == b.params
+    assert a.elasticity(500) == b.elasticity(500)
+    assert a._bootstrap is not None
+    assert b._bootstrap is not None
+    assert a._bootstrap.draws(8, 1) == b._bootstrap.draws(8, 1)
+    with pytest.raises(ValueError, match="positive sales"):
+        model.fit(pd.concat([daily.assign(q=0), extra]), price="p", quantity="q")

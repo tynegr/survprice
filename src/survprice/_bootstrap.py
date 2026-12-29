@@ -36,7 +36,6 @@ class Bootstrap:
     units: tuple[Array, ...]
     poisson: bool
     monotonic: bool
-    excluded_peak: float
     _cache: tuple[int, int | None, tuple[Family, ...]] | None = field(default=None, init=False)
 
     def _refit(self, rng: np.random.Generator) -> Family:
@@ -49,7 +48,7 @@ class Bootstrap:
             return fit_poisson(self.family, self.prices, counts, exposure).distribution
 
         demand = counts / exposure
-        survival = demand / max(self.excluded_peak, float(np.max(demand)))
+        survival = demand / np.max(demand)
         if self.monotonic:
             survival = pooled_survival(survival, exposure, FLOOR)
         target = np.log(np.maximum(survival, FLOOR))

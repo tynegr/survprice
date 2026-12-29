@@ -113,7 +113,7 @@ def compare_distributions(
     n_bins: int = 8,
     method: Method = "log_ls",
     monotonic: bool | None = None,
-    min_exposure: float = 2,
+    min_exposure: float | None = None,
 ) -> DistributionComparison:
     """Fit multiple families to a common empirical price curve.
 

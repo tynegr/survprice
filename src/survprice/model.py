@@ -42,7 +42,7 @@ class PriceSurvival:
         Use isotonic values as the log fit target (default for log_ls).
         Poisson uses raw counts and accepts only False or omission.
     min_exposure : float, optional
-        Minimum exposure per eligible bin. Default 2.
+        Minimum exposure per bin. None (default) keeps all positive exposures.
     """
 
     distribution: Family = field(default_factory=Exponential)
@@ -50,7 +50,7 @@ class PriceSurvival:
     n_bins: int = 8
     method: Method = "log_ls"
     monotonic: bool | None = None
-    min_exposure: float = 2
+    min_exposure: float | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.distribution, Family):
@@ -67,7 +67,7 @@ class PriceSurvival:
             raise ValueError("monotonic must be a boolean.")
         if self.method == "poisson" and self.monotonic:
             raise ValueError("Poisson fits raw counts. Omit monotonic or set monotonic=False.")
-        required(positive(self.min_exposure, "min_exposure"))
+        object.__setattr__(self, "min_exposure", positive(self.min_exposure, "min_exposure"))
 
     def fit(
         self,
@@ -191,14 +191,12 @@ class _PreparedCurve:
         )
         bootstrap = None
         if self.units is not None:
-            excluded = curve.loc[~curve["is_valid"], "demand"].to_numpy()
             bootstrap = Bootstrap(
                 family,
                 self.prices,
                 self.units,
                 self.method == "poisson",
                 self.monotonic,
-                float(excluded.max(initial=0.0)),
             )
         return PriceSurvivalResult(
             fitted, curve, (low, high), diagnostics, reference, bootstrap

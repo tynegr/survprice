@@ -35,9 +35,11 @@ alone cannot remove that effect.
 ## Step 1. Pool increases in daily demand
 
 For each price bin i, divide total units by exposure wᵢ to get daily
-demand Dᵢ. Divide Dᵢ by the largest D across **all** bins to get empirical
-survival eᵢ. Here the maximum is 80 and all four bins meet the exposure
-threshold.
+demand Dᵢ. Divide Dᵢ by the largest D among **eligible** bins to get
+empirical relative demand eᵢ. Here the maximum is 80. The default keeps
+all bins. An optional positive `min_exposure` filters bins after grouping.
+An excluded point can exceed one on this scale. Its value has no effect
+on the log floor or fitted slope. At least one eligible D must be positive.
 
 | Price | Units | Days | Units/day | Empirical survival | Isotonic survival |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -206,8 +208,8 @@ at each price. Keep each quantity paired with its exposure.
 
 Keep the original bin prices and eligibility fixed. Recompute the sampled
 totals and exposure weights. For log fits, repeat normalization, any
-isotonic pooling and the log floor. Excluded bins keep their original
-contribution to the normalization maximum. For Poisson fits, re-estimate
+isotonic pooling and the log floor. Only resampled eligible bins
+contribute to the normalization maximum. For Poisson fits, re-estimate
 the model from the sampled counts and exposures. In both cases only the
 originally free parameters vary.
 
